@@ -6,7 +6,7 @@ import { BuildingDetails } from "./BuildingDetails";
 import { mockBuildings, Building } from "./mockData";
 
 export function Dashboard() {
-  const [city, setCity] = useState<"Dallas" | "Austin" | "DFW">("Dallas");
+  const [city, setCity] = useState<"Dallas" | "Austin" | "Fort Worth">("Dallas");
   const [industry, setIndustry] = useState<string>("All");
   const [filterRoofArea, setFilterRoofArea] = useState(false);
   const [filterCoolingTower, setFilterCoolingTower] = useState(false);

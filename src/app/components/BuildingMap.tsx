@@ -4,7 +4,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Building } from "./mockData";
 
 interface BuildingMapProps {
-  city: "Dallas" | "Austin" | "DFW";
+  city: "Dallas" | "Austin" | "Fort Worth";
   buildings: Building[];
   selectedBuilding: Building | null;
   onBuildingClick: (building: Building) => void;
@@ -18,7 +18,7 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "YOUR_MAPBOX_TOKEN_HER
 const cityCoordinates = {
   Dallas: { lng: -96.797, lat: 32.776, zoom: 11 },
   Austin: { lng: -97.743, lat: 30.267, zoom: 11 },
-  DFW: { lng: -97.040, lat: 32.899, zoom: 10 }
+  "Fort Worth": { lng: -97.3308, lat: 32.7254, zoom: 11 }
 };
 
 export function BuildingMap({ city, buildings, selectedBuilding, onBuildingClick }: BuildingMapProps) {

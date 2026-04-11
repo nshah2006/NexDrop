@@ -4,8 +4,8 @@ import { User, Settings, Menu, LogOut } from "lucide-react";
 import { useAuth0 } from "@auth0/auth0-react";
 
 interface FilterSidebarProps {
-  city: "Dallas" | "Austin" | "DFW";
-  onCityChange: (city: "Dallas" | "Austin" | "DFW") => void;
+  city: "Dallas" | "Austin" | "Fort Worth";
+  onCityChange: (city: "Dallas" | "Austin" | "Fort Worth") => void;
   industry: string;
   onIndustryChange: (industry: string) => void;
   filterRoofArea: boolean;
@@ -114,13 +114,13 @@ export function FilterSidebar({
                 </button>
               </div>
               <button
-                onClick={() => onCityChange("DFW")}
+                onClick={() => onCityChange("Fort Worth")}
                 className={`w-full py-1.5 border border-[#1A1A1A] transition-colors ${
-                  city === "DFW" ? "bg-[#1A1A1A] text-[#F4F4F4]" : "bg-white text-[#1A1A1A] hover:bg-[#F4F4F4]"
+                  city === "Fort Worth" ? "bg-[#1A1A1A] text-[#F4F4F4]" : "bg-white text-[#1A1A1A] hover:bg-[#F4F4F4]"
                 }`}
                 style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}
               >
-                DFW METROPLEX
+                FORT WORTH
               </button>
             </div>
           </div>

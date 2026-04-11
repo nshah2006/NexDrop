@@ -2,7 +2,7 @@ export interface Building {
   id: string;
   name: string;
   address: string;
-  city: "Dallas" | "Austin" | "DFW";
+  city: "Dallas" | "Austin" | "Fort Worth";
   industry: "Public Facility" | "Technology" | "Commercial" | "Manufacturing" | "All";
   lat: number;
   lng: number;
