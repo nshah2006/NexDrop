@@ -3,7 +3,7 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE TABLE IF NOT EXISTS building_targets (
   id SERIAL PRIMARY KEY,
   gee_id TEXT UNIQUE,
-  area_in_meters FLOAT,
+  area_in_feet FLOAT,
   confidence FLOAT,
   full_plus_code TEXT,
   city TEXT,
@@ -11,15 +11,85 @@ CREATE TABLE IF NOT EXISTS building_targets (
   cooling_tower_confidence FLOAT,
   cv_processed BOOLEAN DEFAULT false,
   image_url TEXT,
+  longitude DOUBLE PRECISION,
+  latitude DOUBLE PRECISION,
   longitude_latitude GEOMETRY(Point, 4326), -- Centroid
   footprint GEOMETRY(Polygon, 4326),        -- Complete roof shape
+  impact_fee_credit_eligible BOOLEAN,
+  stormwater_fee_annual FLOAT,
+  tax_credit_potential_30pct BOOLEAN,
+  scarcity_score_index FLOAT,
+  utility_rate_kGal FLOAT,
+  industry TEXT,
+  parent_company TEXT,
+  net_zero_water_goal BOOLEAN,
+  leed_certification_level TEXT,
+  strategic_priority_notes TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+-- Migrate legacy area column from square meters to square feet once.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'building_targets'
+      AND column_name = 'area_in_meters'
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'building_targets'
+      AND column_name = 'area_in_feet'
+  ) THEN
+    EXECUTE 'ALTER TABLE building_targets RENAME COLUMN area_in_meters TO area_in_feet';
+    EXECUTE 'UPDATE building_targets SET area_in_feet = area_in_feet * 10.76391041671 WHERE area_in_feet IS NOT NULL';
+  ELSIF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'building_targets'
+      AND column_name = 'area_in_meters'
+  )
+  AND EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'building_targets'
+      AND column_name = 'area_in_feet'
+  ) THEN
+    EXECUTE 'UPDATE building_targets SET area_in_feet = area_in_meters * 10.76391041671 WHERE area_in_feet IS NULL AND area_in_meters IS NOT NULL';
+    EXECUTE 'ALTER TABLE building_targets DROP COLUMN area_in_meters';
+  END IF;
+END $$;
 
 -- Add columns just in case table already exists
 ALTER TABLE building_targets 
 ADD COLUMN IF NOT EXISTS cv_processed BOOLEAN DEFAULT false,
-ADD COLUMN IF NOT EXISTS image_url TEXT;
+ADD COLUMN IF NOT EXISTS image_url TEXT,
+ADD COLUMN IF NOT EXISTS area_in_feet FLOAT,
+ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION,
+ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION,
+ADD COLUMN IF NOT EXISTS impact_fee_credit_eligible BOOLEAN,
+ADD COLUMN IF NOT EXISTS stormwater_fee_annual FLOAT,
+ADD COLUMN IF NOT EXISTS tax_credit_potential_30pct BOOLEAN,
+ADD COLUMN IF NOT EXISTS scarcity_score_index FLOAT,
+ADD COLUMN IF NOT EXISTS utility_rate_kGal FLOAT,
+ADD COLUMN IF NOT EXISTS industry TEXT,
+ADD COLUMN IF NOT EXISTS parent_company TEXT,
+ADD COLUMN IF NOT EXISTS net_zero_water_goal BOOLEAN,
+ADD COLUMN IF NOT EXISTS leed_certification_level TEXT,
+ADD COLUMN IF NOT EXISTS strategic_priority_notes TEXT;
+
+-- Normalize coordinate formatting for all existing entries.
+UPDATE building_targets
+SET
+  longitude = ROUND(ST_X(longitude_latitude)::numeric, 6)::double precision,
+  latitude = ROUND(ST_Y(longitude_latitude)::numeric, 6)::double precision
+WHERE longitude_latitude IS NOT NULL;
 
 -- Index for fast spatial queries
 CREATE INDEX IF NOT EXISTS idx_building_targets_centroid ON building_targets USING GIST (longitude_latitude);
