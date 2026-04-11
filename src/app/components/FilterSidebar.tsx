@@ -6,6 +6,8 @@ import { useAuth0 } from "@auth0/auth0-react";
 interface FilterSidebarProps {
   city: "Dallas" | "Austin" | "DFW";
   onCityChange: (city: "Dallas" | "Austin" | "DFW") => void;
+  industry: string;
+  onIndustryChange: (industry: string) => void;
   filterRoofArea: boolean;
   onFilterRoofAreaChange: (value: boolean) => void;
   filterCoolingTower: boolean;
@@ -20,6 +22,8 @@ interface FilterSidebarProps {
 export function FilterSidebar({
   city,
   onCityChange,
+  industry,
+  onIndustryChange,
   filterRoofArea,
   onFilterRoofAreaChange,
   filterCoolingTower,
@@ -121,7 +125,32 @@ export function FilterSidebar({
             </div>
           </div>
 
-          <div className="space-y-3 pt-4">
+          <div className="pt-4">
+            <label className="block mb-2 font-mono" style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}>
+              INDUSTRY VERTICAL
+            </label>
+            <div className="relative">
+              <select
+                value={industry}
+                onChange={(e) => onIndustryChange(e.target.value)}
+                className="w-full appearance-none bg-white border border-[#1A1A1A] py-2 pl-3 pr-8 rounded-none focus:outline-none focus:ring-1 focus:ring-[#1A1A1A] transition-all cursor-pointer text-[#1A1A1A]"
+                style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}
+              >
+                <option value="All">ALL INDUSTRIES</option>
+                <option value="Technology">TECHNOLOGY</option>
+                <option value="Manufacturing">MANUFACTURING</option>
+                <option value="Commercial">COMMERCIAL</option>
+                <option value="Public Facility">PUBLIC FACILITY</option>
+              </select>
+              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none border-l border-[#1A1A1A]">
+                <svg className="w-4 h-4 text-[#1A1A1A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="square" strokeLinejoin="miter" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-4">
             <label className="block mb-2 font-mono" style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}>
               FILTERS
             </label>
@@ -175,7 +204,7 @@ export function FilterSidebar({
 
       <div className="flex-1 overflow-y-auto">
         <div className="p-4 space-y-2">
-          {!filterRoofArea && !filterCoolingTower ? (
+          {!filterRoofArea && !filterCoolingTower && industry === "All" ? (
             <div className="text-center py-12 px-6">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2 font-mono">
                 NO_FILTERS_APPLIED
@@ -206,8 +235,11 @@ export function FilterSidebar({
               >
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex-1">
-                    <div style={{ fontSize: "13px", fontWeight: 500 }} className="mb-1">
+                    <div style={{ fontSize: "13px", fontWeight: 500 }} className="mb-0.5">
                       {building.name}
+                    </div>
+                    <div style={{ fontSize: "10px", color: "#4CAF50", letterSpacing: "0.05em", fontWeight: 500 }} className="mb-1 font-mono">
+                      {building.industry.toUpperCase()}
                     </div>
                     <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] font-mono">
                       {building.address}

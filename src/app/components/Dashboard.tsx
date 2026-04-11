@@ -7,22 +7,24 @@ import { mockBuildings, Building } from "./mockData";
 
 export function Dashboard() {
   const [city, setCity] = useState<"Dallas" | "Austin" | "DFW">("Dallas");
+  const [industry, setIndustry] = useState<string>("All");
   const [filterRoofArea, setFilterRoofArea] = useState(false);
   const [filterCoolingTower, setFilterCoolingTower] = useState(false);
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
 
   const filteredBuildings = useMemo(() => {
     // Only show buildings if at least one filter is applied
-    if (!filterRoofArea && !filterCoolingTower) {
+    if (!filterRoofArea && !filterCoolingTower && industry === "All") {
       return [];
     }
 
     return mockBuildings
       .filter((building) => building.city === city)
+      .filter((building) => industry === "All" || building.industry === industry)
       .filter((building) => !filterRoofArea || building.roofArea >= 100000)
       .filter((building) => !filterCoolingTower || building.hasCoolingTower)
       .sort((a, b) => b.viabilityScore - a.viabilityScore);
-  }, [city, filterRoofArea, filterCoolingTower]);
+  }, [city, industry, filterRoofArea, filterCoolingTower]);
 
   const handleBuildingSelect = (building: Building) => {
     setSelectedBuilding(building);
@@ -37,6 +39,8 @@ export function Dashboard() {
       <FilterSidebar
         city={city}
         onCityChange={setCity}
+        industry={industry}
+        onIndustryChange={setIndustry}
         filterRoofArea={filterRoofArea}
         onFilterRoofAreaChange={setFilterRoofArea}
         filterCoolingTower={filterCoolingTower}

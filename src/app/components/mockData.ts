@@ -3,6 +3,7 @@ export interface Building {
   name: string;
   address: string;
   city: "Dallas" | "Austin" | "DFW";
+  industry: "Public Facility" | "Technology" | "Commercial" | "Manufacturing" | "All";
   lat: number;
   lng: number;
   roofArea: number; // sq ft
@@ -21,6 +22,7 @@ export const mockBuildings: Building[] = [
     name: "Dallas Convention Center",
     address: "650 S Griffin St, Dallas, TX 75202",
     city: "Dallas",
+    industry: "Public Facility",
     lat: 32.7811,
     lng: -96.7969,
     roofArea: 185000,
@@ -37,6 +39,7 @@ export const mockBuildings: Building[] = [
     name: "Texas Instruments Building",
     address: "12500 TI Blvd, Dallas, TX 75243",
     city: "Dallas",
+    industry: "Manufacturing",
     lat: 32.9181,
     lng: -96.7711,
     roofArea: 220000,
@@ -53,6 +56,7 @@ export const mockBuildings: Building[] = [
     name: "AT&T Discovery District",
     address: "308 S Akard St, Dallas, TX 75202",
     city: "Dallas",
+    industry: "Commercial",
     lat: 32.7799,
     lng: -96.7968,
     roofArea: 156000,
@@ -69,6 +73,7 @@ export const mockBuildings: Building[] = [
     name: "Austin Convention Center",
     address: "500 E Cesar Chavez St, Austin, TX 78701",
     city: "Austin",
+    industry: "Public Facility",
     lat: 30.2636,
     lng: -97.7386,
     roofArea: 247000,
@@ -85,6 +90,7 @@ export const mockBuildings: Building[] = [
     name: "Dell Technologies Campus",
     address: "One Dell Way, Round Rock, TX 78682",
     city: "Austin",
+    industry: "Technology",
     lat: 30.4575,
     lng: -97.6799,
     roofArea: 340000,
@@ -101,6 +107,7 @@ export const mockBuildings: Building[] = [
     name: "Apple Campus Austin",
     address: "12545 Riata Vista Cir, Austin, TX 78727",
     city: "Austin",
+    industry: "Technology",
     lat: 30.4249,
     lng: -97.7682,
     roofArea: 192000,
@@ -117,6 +124,7 @@ export const mockBuildings: Building[] = [
     name: "Bank of America Plaza",
     address: "901 Main St, Dallas, TX 75202",
     city: "Dallas",
+    industry: "Commercial",
     lat: 32.7813,
     lng: -96.7978,
     roofArea: 124000,
@@ -133,6 +141,7 @@ export const mockBuildings: Building[] = [
     name: "Samsung Semiconductor",
     address: "12100 Samsung Blvd, Austin, TX 78754",
     city: "Austin",
+    industry: "Manufacturing",
     lat: 30.3783,
     lng: -97.6458,
     roofArea: 285000,
