@@ -10,16 +10,20 @@ This lane complements the base geospatial building layer by adding non-geospatia
 - Expose starter API route handlers in `src/api/routes/`
 
 ### Quick Start
-Run modules in order from repo root:
+Run modules in order from repo root using package/module execution:
 
 ```bash
-python src/ingest/pull_city_rates.py
-python src/ingest/pull_policy_signals.py
-python src/ingest/pull_corporate_signals.py
-python src/clean/clean_city_rates.py
-python src/clean/clean_policy_signals.py
-python src/clean/clean_corporate_signals.py
-python src/features/build_final_building_features.py
+python -m src.ingest.pull_city_rates
+python -m src.ingest.pull_policy_signals
+python -m src.ingest.pull_corporate_signals
+python -m src.clean.clean_city_rates
+python -m src.clean.clean_policy_signals
+python -m src.clean.clean_corporate_signals
+python -m src.features.build_final_building_features
 ```
 
 Scoring helpers are imported from `src/scoring/` and route handler starters live in `src/api/routes/`.
+
+### Execution Note
+- Prefer `python -m ...` from repo root.
+- Running cleaner scripts by direct file path (for example `python src/clean/clean_city_rates.py`) can lead to import resolution issues in some environments.

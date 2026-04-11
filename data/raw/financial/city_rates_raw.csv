@@ -1,1 +1,4 @@
 city,water_rate_unit,water_rate_value,wastewater_rate_unit,wastewater_rate_value,source_url,effective_date,notes
+Austin,usd_per_kgal,5.57,usd_per_kgal,11.62,https://services.austintexas.gov/edims/document.cfm?id=456500,2025-11-01,Commercial class off-peak volumetric rate; peak water rate is 6.35 usd_per_kgal. Wastewater treated as flat commercial volumetric rate.
+Dallas,usd_per_kgal,5.88,usd_per_kgal,5.55,https://dallascityhall.com/departments/waterutilities/dch%20documents/monthly_rate_sheet.pdf,2025-10-01,General Services commercial class using >10000 gallon tier; non-monitored commercial wastewater rate.
+Fort Worth,usd_per_kgal,3.72,usd_per_kgal,5.68,https://www.fortworthtexas.gov/departments/water/rates,2026-01-01,Commercial class inside city limits; converted from 2.78 water and 4.25 wastewater per CCF; non-monitored commercial wastewater.
