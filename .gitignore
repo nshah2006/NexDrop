@@ -48,3 +48,9 @@ env/
 coverage/
 build/
 .nyc_output/
+
+# Large Data Files
+*.geojson
+*.csv
+backend/data/raw/
+backend/data/processed/
