@@ -1,17 +1,13 @@
 import { useState } from "react";
 import { motion } from "motion/react";
+import { useAuth0 } from "@auth0/auth0-react";
 
-interface AuthPortalProps {
-  onAuthenticate: () => void;
-}
-
-export function AuthPortal({ onAuthenticate }: AuthPortalProps) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+export function AuthPortal() {
+  const { loginWithRedirect } = useAuth0();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onAuthenticate();
+    loginWithRedirect();
   };
 
   return (
@@ -30,36 +26,17 @@ export function AuthPortal({ onAuthenticate }: AuthPortalProps) {
             <div className="h-px bg-[#1A1A1A] w-16 mx-auto mt-6" />
           </div>
 
-          <div className="space-y-6">
-            <div>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="EMAIL"
-                className="w-full bg-transparent border-0 border-b border-[#1A1A1A] px-0 py-3 text-[#1A1A1A] placeholder:text-[#6B6B6B] focus:outline-none focus:border-[#1A1A1A] focus:ring-0 transition-all"
-                style={{ fontSize: "14px", letterSpacing: "0.05em" }}
-              />
-            </div>
-
-            <div>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="PASSWORD"
-                className="w-full bg-transparent border-0 border-b border-[#1A1A1A] px-0 py-3 text-[#1A1A1A] placeholder:text-[#6B6B6B] focus:outline-none focus:border-[#1A1A1A] focus:ring-0 transition-all"
-                style={{ fontSize: "14px", letterSpacing: "0.05em" }}
-              />
-            </div>
+          <div className="space-y-6 flex justify-center pb-8">
+            {/* The login form was removed to use Auth0 redirect instead */}
           </div>
 
           <button
-            type="submit"
+            type="button"
+            onClick={handleSubmit}
             className="w-full bg-[#1A1A1A] text-[#F4F4F4] py-4 hover:bg-[#2A2A2A] transition-colors"
             style={{ fontSize: "12px", letterSpacing: "0.15em", fontWeight: 500 }}
           >
-            ENTER THE NEXUS
+            LOGIN / SIGN UP WITH AUTH0
           </button>
 
           <div className="text-center pt-12">

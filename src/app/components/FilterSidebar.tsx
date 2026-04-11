@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { Building } from "./mockData";
-import { User, Settings, Menu } from "lucide-react";
+import { User, Settings, Menu, LogOut } from "lucide-react";
+import { useAuth0 } from "@auth0/auth0-react";
 
 interface FilterSidebarProps {
   city: "Dallas" | "Austin" | "DFW";
@@ -29,6 +30,12 @@ export function FilterSidebar({
   collapsed,
   onExpand
 }: FilterSidebarProps) {
+  const { logout } = useAuth0();
+
+  const handleLogout = () => {
+    logout({ logoutParams: { returnTo: window.location.origin } });
+  };
+
   if (collapsed) {
     return (
       <motion.div
@@ -48,6 +55,9 @@ export function FilterSidebar({
         <button className="p-2 hover:bg-[#F4F4F4] transition-colors rounded-md" onClick={(e) => e.stopPropagation()}>
           <Settings size={20} className="text-[#1A1A1A]" />
         </button>
+        <button className="p-2 hover:bg-[#ffebee] transition-colors rounded-md mt-auto mb-2" onClick={(e) => { e.stopPropagation(); handleLogout(); }} title="Logout">
+          <LogOut size={20} className="text-[#d32f2f]" />
+        </button>
       </motion.div>
     );
   }
@@ -63,9 +73,14 @@ export function FilterSidebar({
           <button className="p-2 hover:bg-[#F4F4F4] transition-colors">
             <User size={20} className="text-[#1A1A1A]" />
           </button>
-          <button className="p-2 hover:bg-[#F4F4F4] transition-colors">
-            <Settings size={20} className="text-[#1A1A1A]" />
-          </button>
+          <div className="flex gap-2">
+            <button className="p-2 hover:bg-[#F4F4F4] transition-colors">
+              <Settings size={20} className="text-[#1A1A1A]" />
+            </button>
+            <button className="p-2 hover:bg-[#ffebee] transition-colors" onClick={handleLogout} title="Logout">
+              <LogOut size={20} className="text-[#d32f2f]" />
+            </button>
+          </div>
         </div>
 
         <div className="space-y-4">
