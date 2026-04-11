@@ -11,6 +11,7 @@ export function Dashboard() {
   const [filterRoofArea, setFilterRoofArea] = useState(false);
   const [filterCoolingTower, setFilterCoolingTower] = useState(false);
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const filteredBuildings = useMemo(() => {
     // Only show buildings if at least one filter is applied
@@ -28,10 +29,16 @@ export function Dashboard() {
 
   const handleBuildingSelect = (building: Building) => {
     setSelectedBuilding(building);
+    setIsSidebarCollapsed(true);
   };
 
   const handleCloseDetails = () => {
     setSelectedBuilding(null);
+    setIsSidebarCollapsed(false);
+  };
+
+  const handleSidebarExpand = () => {
+    setIsSidebarCollapsed(false);
   };
 
   return (
@@ -48,8 +55,8 @@ export function Dashboard() {
         buildings={filteredBuildings}
         selectedBuilding={selectedBuilding}
         onBuildingSelect={handleBuildingSelect}
-        collapsed={!!selectedBuilding}
-        onExpand={handleCloseDetails}
+        collapsed={isSidebarCollapsed}
+        onExpand={handleSidebarExpand}
       />
 
       <div className="flex-1 relative">
