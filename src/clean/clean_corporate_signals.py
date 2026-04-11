@@ -10,6 +10,16 @@ from src.config import CORPORATE_PROCESSED_DIR, CORPORATE_RAW_DIR, ensure_data_d
 from src.utils.io import write_csv
 from src.utils.normalize import normalize_company_name, to_bool, to_float
 
+SEC_RAW_FILE = "data/raw/corporate/sec_entities_raw.csv"
+SBTI_RAW_FILE = "data/raw/corporate/sbti_companies_raw.csv"
+LEED_RAW_FILE = "data/raw/corporate/leed_projects_raw.csv"
+
+SEC_SOURCE_GUIDANCE = (
+    "Populate from SEC filings/disclosure references that include climate-risk disclosure context."
+)
+SBTI_SOURCE_GUIDANCE = "Populate from SBTi company listing snapshots."
+LEED_SOURCE_GUIDANCE = "Populate from USGBC/LEED project or owner listings."
+
 SEC_REQUIRED_COLUMNS = [
     "corporate_entity_name",
     "climate_risk_disclosure_score",
@@ -62,8 +72,15 @@ def validate_required_columns(fieldnames: List[str], required: List[str], label:
     present = set(fieldnames)
     missing = [column for column in required if column not in present]
     if missing:
+        source_guidance = {
+            "SEC": SEC_SOURCE_GUIDANCE,
+            "SBTi": SBTI_SOURCE_GUIDANCE,
+            "LEED": LEED_SOURCE_GUIDANCE,
+        }.get(label, "Populate from verified official source snapshots.")
         raise ValueError(
-            f"Missing required columns in {label}: " + ", ".join(missing)
+            f"Missing required columns in {label} raw file: {', '.join(missing)}. "
+            f"Expected columns: {', '.join(required)}. "
+            f"Source guidance: {source_guidance}"
         )
 
 
@@ -74,6 +91,17 @@ def load_csv(path, required_columns: List[str], label: str) -> List[Dict[str, st
         fieldnames = reader.fieldnames or []
         validate_required_columns(fieldnames, required_columns, label)
         rows = list(reader)
+    if not rows:
+        source_guidance = {
+            "SEC": SEC_SOURCE_GUIDANCE,
+            "SBTi": SBTI_SOURCE_GUIDANCE,
+            "LEED": LEED_SOURCE_GUIDANCE,
+        }.get(label, "Populate from verified official source snapshots.")
+        raise ValueError(
+            f"{path} has headers only and no data rows. "
+            f"Expected columns: {', '.join(required_columns)}. "
+            f"Source guidance: {source_guidance}"
+        )
     logging.info("%s raw row count: %s", label, len(rows))
     return rows
 
@@ -181,6 +209,11 @@ def run() -> None:
 
     merged_rows = merge_corporate_signals(sec_rows, sbti_rows, leed_rows)
     logging.info("Merged corporate row count: %s", len(merged_rows))
+    if not merged_rows:
+        raise ValueError(
+            "No corporate records remained after merging SEC/SBTi/LEED inputs. "
+            "Check corporate_entity_name values and normalization compatibility."
+        )
 
     output_columns = [
         "corporate_entity_name",

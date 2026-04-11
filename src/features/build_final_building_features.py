@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import psycopg2
@@ -28,12 +29,65 @@ COMPANY_NAME_CANDIDATE_COLUMNS = (
     "tenant_name",
 )
 
+FINANCIAL_COLUMNS = [
+    "city",
+    "water_rate_usd_per_kgal",
+    "wastewater_rate_usd_per_kgal",
+    "utility_cost_pressure_score",
+]
+POLICY_COLUMNS = [
+    "city",
+    "state",
+    "policy_support_score",
+    "tax_incentive_score",
+]
+CORPORATE_COLUMNS = [
+    "corporate_entity_name",
+    "normalized_company_name",
+    "esg_signal_score",
+    "climate_risk_disclosure_score",
+]
+
 
 def _safe_float(value: Any) -> Optional[float]:
     """Convert to float while preserving nulls."""
     if value is None:
         return None
     return to_float(value, None)
+
+
+def _load_processed_rows(path: Path, required_columns: List[str], label: str) -> List[Dict[str, str]]:
+    """
+    Load processed CSV rows safely.
+
+    Missing or header-only processed files return empty rows with clear warnings so
+    base-building assembly can continue with partial enrichment coverage.
+    """
+    if not path.exists():
+        logging.warning(
+            "%s file missing: %s. Proceeding with null %s joins.",
+            label,
+            path,
+            label.lower(),
+        )
+        return []
+
+    rows = read_csv(path)
+    if not rows:
+        logging.warning(
+            "%s file has headers only/no rows: %s. Proceeding with null %s joins.",
+            label,
+            path,
+            label.lower(),
+        )
+        return []
+
+    missing_columns = [column for column in required_columns if column not in rows[0]]
+    if missing_columns:
+        raise ValueError(
+            f"{label} file {path} is missing required columns: {', '.join(missing_columns)}."
+        )
+    return rows
 
 
 def _safe_table_name(value: str) -> str:
@@ -46,7 +100,7 @@ def _safe_table_name(value: str) -> str:
 def _load_financial_by_city() -> Dict[str, Dict[str, Any]]:
     """Load cleaned financial rates and index by canonical city."""
     path = FINANCIAL_PROCESSED_DIR / "city_rates_clean.csv"
-    rows = read_csv(path)
+    rows = _load_processed_rows(path, FINANCIAL_COLUMNS, "Financial processed")
     index: Dict[str, Dict[str, Any]] = {}
     for row in rows:
         city = normalize_city_name(row.get("city"))
@@ -67,7 +121,7 @@ def _load_policy_by_city_state() -> Dict[tuple[str, str], Dict[str, Any]]:
     If multiple rows exist per city/state, keep the highest support/incentive score.
     """
     path = REGULATORY_PROCESSED_DIR / "policy_signals_clean.csv"
-    rows = read_csv(path)
+    rows = _load_processed_rows(path, POLICY_COLUMNS, "Policy processed")
     index: Dict[tuple[str, str], Dict[str, Any]] = {}
     for row in rows:
         city = normalize_city_name(row.get("city"))
@@ -110,7 +164,7 @@ def _load_policy_by_city_state() -> Dict[tuple[str, str], Dict[str, Any]]:
 def _load_corporate_by_normalized_name() -> Dict[str, Dict[str, Any]]:
     """Load cleaned corporate signals indexed by normalized company name."""
     path = CORPORATE_PROCESSED_DIR / "corporate_signals_clean.csv"
-    rows = read_csv(path)
+    rows = _load_processed_rows(path, CORPORATE_COLUMNS, "Corporate processed")
     index: Dict[str, Dict[str, Any]] = {}
     for row in rows:
         normalized = normalize_company_name(row.get("normalized_company_name") or row.get("corporate_entity_name"))
@@ -262,32 +316,45 @@ def _assemble_rows(
                 runoff_coefficient=DEFAULT_RUNOFF_COEFFICIENT,
             )
             annual_reuse_demand_gallons = estimated_capture * 0.7
-            estimated_savings = annual_savings_usd(
-                annual_capture_gallons=estimated_capture,
-                annual_reuse_demand_gallons=annual_reuse_demand_gallons,
-                water_rate_usd_per_kgal=(financial.get("water_rate_usd_per_kgal") if financial else 0.0)
-                or 0.0,
-                wastewater_rate_usd_per_kgal=(
-                    financial.get("wastewater_rate_usd_per_kgal") if financial else 0.0
+            if (
+                financial is not None
+                and financial.get("water_rate_usd_per_kgal") is not None
+                and financial.get("wastewater_rate_usd_per_kgal") is not None
+            ):
+                estimated_savings = annual_savings_usd(
+                    annual_capture_gallons=estimated_capture,
+                    annual_reuse_demand_gallons=annual_reuse_demand_gallons,
+                    water_rate_usd_per_kgal=financial["water_rate_usd_per_kgal"],
+                    wastewater_rate_usd_per_kgal=financial["wastewater_rate_usd_per_kgal"],
                 )
-                or 0.0,
-            )
-            system_cost_usd = max(50000.0, roof_area_sqft * 1.5)
-            estimated_payback = estimated_payback_years(
-                system_cost_usd=system_cost_usd,
-                annual_savings_usd=estimated_savings,
-            )
-            viability_result = compute_viability(
-                roof_area_sqft=roof_area_sqft,
-                annual_rainfall_inches=annual_rainfall_inches,
-                utility_cost_pressure_score=utility_cost_pressure_score or 0.0,
-                flood_risk_score=flood_risk_score or 0.0,
-                policy_support_score=policy_support_score or 0.0,
-                tax_incentive_score=tax_incentive_score or 0.0,
-                esg_signal_score=esg_signal_score or 0.0,
-            )
-            viability_score = viability_result["viability_score"]
-            viability_tier = viability_result["viability_tier"]
+                system_cost_usd = max(50000.0, roof_area_sqft * 1.5)
+                estimated_payback = estimated_payback_years(
+                    system_cost_usd=system_cost_usd,
+                    annual_savings_usd=estimated_savings,
+                )
+
+            # Viability requires all weighted inputs present; otherwise stay null.
+            if all(
+                value is not None
+                for value in (
+                    utility_cost_pressure_score,
+                    flood_risk_score,
+                    policy_support_score,
+                    tax_incentive_score,
+                    esg_signal_score,
+                )
+            ):
+                viability_result = compute_viability(
+                    roof_area_sqft=roof_area_sqft,
+                    annual_rainfall_inches=annual_rainfall_inches,
+                    utility_cost_pressure_score=utility_cost_pressure_score,
+                    flood_risk_score=flood_risk_score,
+                    policy_support_score=policy_support_score,
+                    tax_incentive_score=tax_incentive_score,
+                    esg_signal_score=esg_signal_score,
+                )
+                viability_score = viability_result["viability_score"]
+                viability_tier = viability_result["viability_tier"]
 
         if estimated_capture is not None and estimated_savings is not None and viability_score is not None:
             coverage["fully_scored_rows"] += 1

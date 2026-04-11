@@ -10,6 +10,11 @@ from src.config import FINANCIAL_PROCESSED_DIR, FINANCIAL_RAW_DIR, ensure_data_d
 from src.utils.io import write_csv
 from src.utils.normalize import normalize_city_name, normalize_rate_unit, to_float
 
+RAW_FILE = "data/raw/financial/city_rates_raw.csv"
+SOURCE_GUIDANCE = (
+    "Populate from official municipal utility rate schedules for Austin, Dallas, and Fort Worth "
+    "(city water utility pages / published rate sheets)."
+)
 REQUIRED_COLUMNS = [
     "city",
     "water_rate_unit",
@@ -51,9 +56,21 @@ def validate_required_columns(fieldnames: List[str]) -> None:
     missing = [column for column in REQUIRED_COLUMNS if column not in present]
     if missing:
         raise ValueError(
-            "Missing required columns in data/raw/financial/city_rates_raw.csv: "
-            + ", ".join(missing)
+            f"Missing required columns in {RAW_FILE}: {', '.join(missing)}. "
+            f"Expected columns: {', '.join(REQUIRED_COLUMNS)}. "
+            f"Source guidance: {SOURCE_GUIDANCE}"
         )
+
+
+def validate_non_empty_rows(rows: List[Dict[str, str]]) -> None:
+    """Fail fast when raw CSV has headers only and no data rows."""
+    if rows:
+        return
+    raise ValueError(
+        f"{RAW_FILE} has headers only and no data rows. "
+        f"Expected columns: {', '.join(REQUIRED_COLUMNS)}. "
+        f"Source guidance: {SOURCE_GUIDANCE}"
+    )
 
 
 def add_utility_cost_pressure_scores(cleaned_rows: List[Dict[str, object]]) -> List[Dict[str, object]]:
@@ -155,9 +172,15 @@ def run() -> None:
 
     logging.info("Raw city-rate row count: %s", len(rows))
     validate_required_columns(fieldnames)
+    validate_non_empty_rows(rows)
 
     cleaned_rows = clean_city_rates(rows)
     logging.info("Cleaned city-rate row count: %s", len(cleaned_rows))
+    if not cleaned_rows:
+        raise ValueError(
+            f"All rows in {RAW_FILE} were filtered out during cleaning. "
+            "Check city names, units, and numeric values."
+        )
 
     output_columns = [
         "city",

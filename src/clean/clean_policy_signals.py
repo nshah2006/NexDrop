@@ -10,6 +10,11 @@ from src.config import REGULATORY_PROCESSED_DIR, REGULATORY_RAW_DIR, ensure_data
 from src.utils.io import write_csv
 from src.utils.normalize import normalize_city_name, normalize_state_name, normalize_text, to_bool
 
+RAW_FILE = "data/raw/regulatory/policy_signals_raw.csv"
+SOURCE_GUIDANCE = (
+    "Populate from official state/city policy references (Texas state guidance, city water "
+    "conservation ordinances, and municipal incentive pages)."
+)
 REQUIRED_COLUMNS = [
     "city",
     "state",
@@ -53,9 +58,21 @@ def validate_required_columns(fieldnames: List[str]) -> None:
     missing = [column for column in REQUIRED_COLUMNS if column not in present]
     if missing:
         raise ValueError(
-            "Missing required columns in data/raw/regulatory/policy_signals_raw.csv: "
-            + ", ".join(missing)
+            f"Missing required columns in {RAW_FILE}: {', '.join(missing)}. "
+            f"Expected columns: {', '.join(REQUIRED_COLUMNS)}. "
+            f"Source guidance: {SOURCE_GUIDANCE}"
         )
+
+
+def validate_non_empty_rows(rows: List[Dict[str, str]]) -> None:
+    """Fail fast when raw CSV contains headers only."""
+    if rows:
+        return
+    raise ValueError(
+        f"{RAW_FILE} has headers only and no data rows. "
+        f"Expected columns: {', '.join(REQUIRED_COLUMNS)}. "
+        f"Source guidance: {SOURCE_GUIDANCE}"
+    )
 
 
 def clean_policy_signals(rows: List[Dict[str, str]]) -> List[Dict[str, object]]:
@@ -116,9 +133,15 @@ def run() -> None:
 
     logging.info("Raw policy row count: %s", len(rows))
     validate_required_columns(fieldnames)
+    validate_non_empty_rows(rows)
 
     cleaned_rows = clean_policy_signals(rows)
     logging.info("Cleaned policy row count: %s", len(cleaned_rows))
+    if not cleaned_rows:
+        raise ValueError(
+            f"All rows in {RAW_FILE} were filtered out during cleaning. "
+            "Check city/state normalization, support_level values, and incentive flags."
+        )
 
     output_columns = [
         "city",
