@@ -1,0 +1,8 @@
+earthengine-api
+psycopg2-binary
+python-dotenv
+pandas
+geopandas
+shapely
+fastapi
+uvicorn
