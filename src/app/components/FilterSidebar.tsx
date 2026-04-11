@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { Building } from "./mockData";
-import { User, Settings } from "lucide-react";
+import { User, Settings, Menu } from "lucide-react";
 
 interface FilterSidebarProps {
   city: "Dallas" | "Austin" | "DFW";
@@ -13,6 +13,7 @@ interface FilterSidebarProps {
   selectedBuilding: Building | null;
   onBuildingSelect: (building: Building) => void;
   collapsed: boolean;
+  onExpand: () => void;
 }
 
 export function FilterSidebar({
@@ -25,19 +26,26 @@ export function FilterSidebar({
   buildings,
   selectedBuilding,
   onBuildingSelect,
-  collapsed
+  collapsed,
+  onExpand
 }: FilterSidebarProps) {
   if (collapsed) {
     return (
       <motion.div
         initial={false}
         animate={{ width: 60 }}
-        className="h-full bg-white border-r border-[#1A1A1A]/10 flex flex-col items-center py-6 gap-6"
+        className="h-full bg-white border-r border-[#1A1A1A]/10 flex flex-col items-center py-6 gap-6 cursor-pointer group"
+        onClick={onExpand}
+        title="Expand Sidebar"
       >
-        <button className="p-2 hover:bg-[#F4F4F4] transition-colors">
+        <button className="p-2 rounded-md bg-[#1A1A1A] group-hover:bg-[#2A2A2A] transition-colors">
+          <Menu size={20} className="text-white" />
+        </button>
+        <div className="flex-1" />
+        <button className="p-2 hover:bg-[#F4F4F4] transition-colors rounded-md" onClick={(e) => e.stopPropagation()}>
           <User size={20} className="text-[#1A1A1A]" />
         </button>
-        <button className="p-2 hover:bg-[#F4F4F4] transition-colors">
+        <button className="p-2 hover:bg-[#F4F4F4] transition-colors rounded-md" onClick={(e) => e.stopPropagation()}>
           <Settings size={20} className="text-[#1A1A1A]" />
         </button>
       </motion.div>

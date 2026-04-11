@@ -45,6 +45,7 @@ export function Dashboard() {
         selectedBuilding={selectedBuilding}
         onBuildingSelect={handleBuildingSelect}
         collapsed={!!selectedBuilding}
+        onExpand={handleCloseDetails}
       />
 
       <div className="flex-1 relative">
