@@ -7,6 +7,23 @@ import os
 # Overpass API endpoint
 OVERPASS_URL = "http://overpass-api.de/api/interpreter"
 
+CITY_CENTERS = {
+    "Austin": (30.2672, -97.7431),
+    "Dallas": (32.7767, -96.7970),
+    "Fort Worth": (32.7555, -97.3308),
+}
+
+
+def classify_city(latitude, longitude):
+    best_city = None
+    best_score = None
+    for city, (city_lat, city_lon) in CITY_CENTERS.items():
+        score = (latitude - city_lat) ** 2 + (longitude - city_lon) ** 2
+        if best_score is None or score < best_score:
+            best_score = score
+            best_city = city
+    return best_city
+
 def get_large_buildings_osm():
     print("Querying OSM for massive buildings (Warehouse/Industrial size) around Dallas and Austin...")
     
@@ -61,6 +78,9 @@ def get_large_buildings_osm():
         gdf = gpd.GeoDataFrame(index=[0], crs='epsg:4326', geometry=[poly])
         area_meters = gdf.to_crs('epsg:3857').area.iloc[0]
         area_feet = area_meters * 10.76391041671
+
+        centroid = poly.centroid
+        city = classify_city(float(centroid.y), float(centroid.x))
         
         # Only keep buildings > 100,000 square feet
         if area_feet > 100000:
@@ -72,6 +92,7 @@ def get_large_buildings_osm():
                     "confidence": 1.0, 
                     "full_plus_code": "OSM_Industrial_Zone",
                     "industry": industry,
+                    "city": city,
                 },
                 "geometry": {
                     "type": "Polygon",

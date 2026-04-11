@@ -3,11 +3,18 @@ import json
 import os
 from urllib.parse import quote, urlparse
 from dotenv import load_dotenv
+from shapely.geometry import shape
 
 # Load connection string from .env file
 load_dotenv()
 
 DB_URL = os.getenv("SUPABASE_DB_URL")
+
+CITY_CENTERS = {
+    "Austin": (30.2672, -97.7431),
+    "Dallas": (32.7767, -96.7970),
+    "Fort Worth": (32.7555, -97.3308),
+}
 
 
 def _masked_db_url(db_url):
@@ -60,6 +67,17 @@ def _ensure_target_table_exists(cur):
             "Table public.building_targets does not exist. Run python run_setup_sql.py first."
         )
 
+
+def _classify_city(latitude, longitude):
+    best_city = None
+    best_score = None
+    for city, (city_lat, city_lon) in CITY_CENTERS.items():
+        score = (latitude - city_lat) ** 2 + (longitude - city_lon) ** 2
+        if best_score is None or score < best_score:
+            best_score = score
+            best_city = city
+    return best_city
+
 def import_geojson_to_supabase(json_file):
     if not DB_URL:
         print("Error: Please set your SUPABASE_DB_URL in your .env file")
@@ -100,6 +118,7 @@ def import_geojson_to_supabase(json_file):
             area_in_feet, 
             confidence, 
             full_plus_code,
+            city,
             cooling_tower_presence,
             cooling_tower_confidence,
             cv_processed,
@@ -120,18 +139,21 @@ def import_geojson_to_supabase(json_file):
             strategic_priority_notes
         )
         VALUES (
-            %s, %s, %s, %s,
+            %s, %s, %s, %s, %s,
             %s, %s,
             %s, %s,
-            ST_X(ST_Centroid(ST_GeomFromGeoJSON(%s))),
-            ST_Y(ST_Centroid(ST_GeomFromGeoJSON(%s))),
-            ST_Centroid(ST_GeomFromGeoJSON(%s)),
+            %s, %s,
+            ST_SetSRID(ST_MakePoint(%s, %s), 4326),
             ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326),
             %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
         )
         ON CONFLICT (gee_id) DO UPDATE
         SET
             area_in_feet = COALESCE(EXCLUDED.area_in_feet, building_targets.area_in_feet),
+            longitude = COALESCE(EXCLUDED.longitude, building_targets.longitude),
+            latitude = COALESCE(EXCLUDED.latitude, building_targets.latitude),
+            longitude_latitude = COALESCE(EXCLUDED.longitude_latitude, building_targets.longitude_latitude),
+            city = COALESCE(EXCLUDED.city, building_targets.city),
             industry = COALESCE(EXCLUDED.industry, building_targets.industry);
     """
 
@@ -149,6 +171,11 @@ def import_geojson_to_supabase(json_file):
                 area_feet = legacy_area_meters * 10.76391041671
         plus_code = props.get('full_plus_code')
         gee_id = props.get('system:index', str(i))
+
+        centroid = shape(geometry).centroid
+        longitude = round(float(centroid.x), 6)
+        latitude = round(float(centroid.y), 6)
+        city = props.get('city') or _classify_city(latitude, longitude)
         
         # Open Buildings V3 doesn't natively have cooling towers.
         cooling_tower_presence = None
@@ -178,13 +205,15 @@ def import_geojson_to_supabase(json_file):
                 area_feet,
                 confidence,
                 plus_code,
+                city,
                 cooling_tower_presence,
                 cooling_tower_confidence,
                 cv_processed,
                 image_url,
-                geom_str,
-                geom_str,
-                geom_str,
+                longitude,
+                latitude,
+                longitude,
+                latitude,
                 geom_str,
                 impact_fee_credit_eligible,
                 stormwater_fee_annual,

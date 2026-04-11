@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS building_targets (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS building_precip_monthly (
+  id SERIAL PRIMARY KEY,
+  building_target_id INTEGER NOT NULL UNIQUE REFERENCES building_targets(id) ON DELETE CASCADE,
+  monthly_precip_min_avg_max JSONB NOT NULL
+);
+
 -- Migrate legacy area column from square meters to square feet once.
 DO $$
 BEGIN
@@ -90,6 +96,24 @@ SET
   longitude = ROUND(ST_X(longitude_latitude)::numeric, 6)::double precision,
   latitude = ROUND(ST_Y(longitude_latitude)::numeric, 6)::double precision
 WHERE longitude_latitude IS NOT NULL;
+
+-- Classify each building into Austin, Dallas, or Fort Worth using nearest city center.
+UPDATE building_targets
+SET city = CASE
+  WHEN (
+    POWER(latitude - 30.2672, 2) + POWER(longitude + 97.7431, 2)
+  ) <= LEAST(
+    POWER(latitude - 32.7767, 2) + POWER(longitude + 96.7970, 2),
+    POWER(latitude - 32.7555, 2) + POWER(longitude + 97.3308, 2)
+  ) THEN 'Austin'
+  WHEN (
+    POWER(latitude - 32.7767, 2) + POWER(longitude + 96.7970, 2)
+  ) <= (
+    POWER(latitude - 32.7555, 2) + POWER(longitude + 97.3308, 2)
+  ) THEN 'Dallas'
+  ELSE 'Fort Worth'
+END
+WHERE latitude IS NOT NULL AND longitude IS NOT NULL;
 
 -- Index for fast spatial queries
 CREATE INDEX IF NOT EXISTS idx_building_targets_centroid ON building_targets USING GIST (longitude_latitude);
