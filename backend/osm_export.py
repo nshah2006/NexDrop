@@ -7,6 +7,23 @@ import os
 # Overpass API endpoint
 OVERPASS_URL = "http://overpass-api.de/api/interpreter"
 
+CITY_CENTERS = {
+    "Austin": (30.2672, -97.7431),
+    "Dallas": (32.7767, -96.7970),
+    "Fort Worth": (32.7555, -97.3308),
+}
+
+
+def classify_city(latitude, longitude):
+    best_city = None
+    best_score = None
+    for city, (city_lat, city_lon) in CITY_CENTERS.items():
+        score = (latitude - city_lat) ** 2 + (longitude - city_lon) ** 2
+        if best_score is None or score < best_score:
+            best_score = score
+            best_city = city
+    return best_city
+
 def get_large_buildings_osm():
     print("Querying OSM for massive buildings (Warehouse/Industrial size) around Dallas and Austin...")
     
@@ -39,12 +56,15 @@ def get_large_buildings_osm():
         
     data = response.json()
     elements = data.get('elements', [])
-    print(f"Fetched {len(elements)} industrial/warehouse polygons. Filtering for >100k sq ft (>9,290 sqm)...")
+    print(f"Fetched {len(elements)} industrial/warehouse polygons. Filtering for >100k sq ft...")
     
     features = []
     for i, el in enumerate(elements):
         geom = el.get('geometry')
         if not geom: continue
+
+        tags = el.get('tags', {})
+        industry = tags.get('building')
         
         # Build coordinates ring
         coordinates = [[node['lon'], node['lat']] for node in geom]
@@ -57,19 +77,22 @@ def get_large_buildings_osm():
         # GeoPandas handles accurate projection area math (EPSG:4326 to a meters projection EPSG:3857)
         gdf = gpd.GeoDataFrame(index=[0], crs='epsg:4326', geometry=[poly])
         area_meters = gdf.to_crs('epsg:3857').area.iloc[0]
+        area_feet = area_meters * 10.76391041671
+
+        centroid = poly.centroid
+        city = classify_city(float(centroid.y), float(centroid.x))
         
-        # Only keep buildings > 9,290 square meters (100k sq ft)
-        if area_meters > 9290:
-            bounds = poly.bounds # (minx, miny, maxx, maxy)
-            lat = (bounds[1] + bounds[3]) / 2.0
-            
+        # Only keep buildings > 100,000 square feet
+        if area_feet > 100000:
             feature = {
                 "type": "Feature",
                 "properties": {
                     "system:index": f"osm-{el.get('id', i)}",
-                    "area_in_meters": float(area_meters), 
+                    "area_in_feet": float(area_feet), 
                     "confidence": 1.0, 
                     "full_plus_code": "OSM_Industrial_Zone",
+                    "industry": industry,
+                    "city": city,
                 },
                 "geometry": {
                     "type": "Polygon",
