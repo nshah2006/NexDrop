@@ -8,9 +8,36 @@ load_dotenv()
 
 DB_URL = os.getenv("SUPABASE_DB_URL")
 
+
+def validate_db_url(db_url):
+    """Return (is_valid, message)."""
+    if not db_url:
+        return False, "Please set SUPABASE_DB_URL in your .env file."
+
+    lowered = db_url.lower()
+    if "[your_password]" in lowered or "your_password" in lowered:
+        return (
+            False,
+            "SUPABASE_DB_URL still contains a placeholder password. "
+            "Replace [YOUR_PASSWORD] with your actual database password from Supabase.",
+        )
+
+    if not (lowered.startswith("postgresql://") or lowered.startswith("postgres://")):
+        return False, "SUPABASE_DB_URL must start with postgresql:// or postgres://"
+
+    if "@aws-" not in lowered and ".pooler.supabase.com" not in lowered and ".supabase.co" not in lowered:
+        return (
+            False,
+            "SUPABASE_DB_URL host looks unusual. Copy the connection string directly from "
+            "Supabase > Project Settings > Database > Connection string.",
+        )
+
+    return True, ""
+
 def import_geojson_to_supabase(json_file):
-    if not DB_URL:
-        print("Error: Please set your SUPABASE_DB_URL in your .env file")
+    is_valid, validation_message = validate_db_url(DB_URL)
+    if not is_valid:
+        print(f"Error: {validation_message}")
         return
 
     # Load GeoJSON from exported GEE file
@@ -27,7 +54,18 @@ def import_geojson_to_supabase(json_file):
 
     # Connect to Supabase postgres
     print("Connecting to Supabase PostgreSQL...")
-    conn = psycopg2.connect(DB_URL)
+    try:
+        conn = psycopg2.connect(DB_URL)
+    except psycopg2.OperationalError as e:
+        print("Database connection failed.")
+        print(f"Details: {e}")
+        print(
+            "Check that SUPABASE_DB_URL is correct, including:\n"
+            "- real DB password (not placeholder)\n"
+            "- pooler username format (typically postgres.<project_ref>)\n"
+            "- host/port exactly as shown in Supabase dashboard"
+        )
+        return
     cur = conn.cursor()
 
     insert_query = """

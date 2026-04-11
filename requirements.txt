@@ -4,3 +4,5 @@ python-dotenv
 pandas
 geopandas
 shapely
+fastapi
+uvicorn
