@@ -19,9 +19,9 @@ def get_large_buildings_osm():
     overpass_query = """
     [out:json][timeout:180];
     (
-      way["building"="industrial"](32.6,-97.2,33.0,-96.6); // Dallas ind
-      way["building"="warehouse"](32.6,-97.2,33.0,-96.6);  // Dallas wh
-      way["building"="commercial"](32.6,-97.2,33.0,-96.6); // Dallas comm
+      way["building"="industrial"](32.6,-97.5,33.0,-96.6); // DFW ind
+      way["building"="warehouse"](32.6,-97.5,33.0,-96.6);  // DFW wh
+      way["building"="commercial"](32.6,-97.5,33.0,-96.6); // DFW comm
       
       way["building"="industrial"](30.1,-97.9,30.5,-97.6); // Austin ind
       way["building"="warehouse"](30.1,-97.9,30.5,-97.6);  // Austin wh
