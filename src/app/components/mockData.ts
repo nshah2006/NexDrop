@@ -19,7 +19,7 @@ export interface Building {
   scarcityScoreIndex: number | null;
   impactFeeCreditEligible: boolean | null;
   stormwaterFeeAnnual: number | null;
-  taxCreditPotential30pct: boolean | null;
+  taxCreditPotential30pct: number | null;
   parentCompany: string | null;
   netZeroWaterGoal: boolean | null;
   leedCertificationLevel: string | null;

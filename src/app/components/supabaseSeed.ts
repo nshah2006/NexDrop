@@ -14,7 +14,7 @@ interface BuildingTargetRow {
   longitude: number | null;
   impact_fee_credit_eligible: boolean | null;
   stormwater_fee_annual: number | null;
-  tax_credit_potential_30pct: boolean | null;
+  tax_credit_potential_30pct: number | null;
   scarcity_score_index: number | null;
   utility_rate_kgal: number | null;
   net_zero_water_goal: boolean | null;
@@ -337,7 +337,7 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
     scarcityScoreIndex: toNullableNumber(target.scarcity_score_index),
     impactFeeCreditEligible: toNullableBoolean(target.impact_fee_credit_eligible),
     stormwaterFeeAnnual: toNullableNumber(target.stormwater_fee_annual),
-    taxCreditPotential30pct: toNullableBoolean(target.tax_credit_potential_30pct),
+    taxCreditPotential30pct: toNullableNumber(target.tax_credit_potential_30pct),
     parentCompany: toNullableText(target.parent_company),
     netZeroWaterGoal: toNullableBoolean(target.net_zero_water_goal),
     leedCertificationLevel: toNullableText(target.leed_certification_level),

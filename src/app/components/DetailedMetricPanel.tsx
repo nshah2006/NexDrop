@@ -399,7 +399,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                 <div className="flex justify-between items-center">
                   <span style={{ fontSize: "12px" }}>Tax Credit Potential 30%</span>
                   <span style={{ fontSize: "13px", fontWeight: 600 }} className="font-mono">
-                    {formatBoolean(building.taxCreditPotential30pct)}
+                    {formatCurrency(building.taxCreditPotential30pct)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
