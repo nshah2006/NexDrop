@@ -37,7 +37,7 @@ interface CachedBuildingPayload {
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-const BUILDING_CACHE_KEY = "hacksmu2026.buildingTargets.v2";
+const BUILDING_CACHE_KEY = "nexdrop.buildingTargets.v2";
 const BUILDING_CACHE_VERSION = 2;
 const BUILDING_CACHE_STALE_MS = 30 * 60 * 1000;
 
