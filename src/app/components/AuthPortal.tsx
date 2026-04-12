@@ -21,7 +21,7 @@ export function AuthPortal() {
         <form onSubmit={handleSubmit} className="space-y-8">
           <div className="text-center mb-12">
             <h1 className="text-4xl tracking-tight mb-2 font-mono" style={{ fontWeight: 500 }}>
-              RAINUSE NEXUS
+              NEXDROP
             </h1>
             <div className="h-px bg-[#1A1A1A] w-16 mx-auto mt-6" />
           </div>

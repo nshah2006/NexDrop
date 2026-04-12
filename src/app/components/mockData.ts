@@ -8,7 +8,7 @@ export interface Building {
   lat: number | null;
   lng: number | null;
   roofArea: number | null; // sq ft
-  hasCoolingTower: boolean | null;
+  hasCoolingTower: number | null;
   coolingTowerConfidence: number | null; // 0-100
   viabilityScore: number | null; // 0-100
   confidenceScore: number | null; // 0-100
@@ -19,7 +19,7 @@ export interface Building {
   scarcityScoreIndex: number | null;
   impactFeeCreditEligible: boolean | null;
   stormwaterFeeAnnual: number | null;
-  taxCreditPotential30pct: boolean | null;
+  taxCreditPotential30pct: number | null;
   parentCompany: string | null;
   netZeroWaterGoal: boolean | null;
   leedCertificationLevel: string | null;

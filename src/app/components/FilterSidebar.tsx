@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from "react";
 import { motion } from "motion/react";
 import { Building } from "./mockData";
-import { Settings, Menu, LogOut, RefreshCcw } from "lucide-react";
+import { User, Settings, Menu, LogOut, RefreshCcw, BookOpen } from "lucide-react";
 import { useAuth0 } from "@auth0/auth0-react";
+import { useNavigate } from "react-router-dom";
 
 interface FilterSidebarProps {
   city: string;
@@ -97,6 +98,7 @@ export function FilterSidebar({
   onToggleCollapse,
 }: FilterSidebarProps) {
   const { logout } = useAuth0();
+  const navigate = useNavigate();
   const listContainerRef = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState<number>(LIST_BATCH_SIZE);
 
@@ -149,6 +151,10 @@ export function FilterSidebar({
     logout({ logoutParams: { returnTo: window.location.origin } });
   };
 
+  const handleOpenDocs = () => {
+    navigate("/docs");
+  };
+
   if (collapsed) {
     return (
       <motion.div
@@ -177,6 +183,16 @@ export function FilterSidebar({
           disabled={isRefreshing}
         >
           <RefreshCcw size={20} className="text-[#1A1A1A]" />
+        </button>
+        <button
+          className="p-2 hover:bg-[#F4F4F4] transition-colors rounded-md"
+          onClick={(event) => {
+            event.stopPropagation();
+            handleOpenDocs();
+          }}
+          title="Open Documentation"
+        >
+          <BookOpen size={20} className="text-[#1A1A1A]" />
         </button>
         <button
           className="p-2 hover:bg-[#ffebee] transition-colors rounded-md mt-auto mb-2"
@@ -208,6 +224,9 @@ export function FilterSidebar({
             <Menu size={20} className="text-[#1A1A1A]" />
           </button>
           <div className="flex gap-2">
+            <button className="p-2 hover:bg-[#F4F4F4] transition-colors" onClick={handleOpenDocs} title="Open Documentation">
+              <BookOpen size={20} className="text-[#1A1A1A]" />
+            </button>
             <button className="p-2 hover:bg-[#F4F4F4] transition-colors">
               <Settings size={20} className="text-[#1A1A1A]" />
             </button>

@@ -392,6 +392,8 @@ def _assemble_rows(
 
 
 UPSERT_SQL = """
+-- NOTE: investment_analysis is the canonical field for AI-generated summaries.
+-- This deterministic assembly pipeline leaves it nullable/preserved for downstream AI writes.
 INSERT INTO final_building_features (
   building_id,
   city,

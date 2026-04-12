@@ -8,13 +8,13 @@ interface BuildingTargetRow {
   parent_company: string | null;
   area_in_feet: number | null;
   confidence: number | null;
-  cooling_tower_presence: boolean | null;
+  cooling_tower_presence: number | null;
   cooling_tower_confidence: number | null;
   latitude: number | null;
   longitude: number | null;
   impact_fee_credit_eligible: boolean | null;
   stormwater_fee_annual: number | null;
-  tax_credit_potential_30pct: boolean | null;
+  tax_credit_potential_30pct: number | null;
   scarcity_score_index: number | null;
   utility_rate_kgal: number | null;
   net_zero_water_goal: boolean | null;
@@ -37,7 +37,7 @@ interface CachedBuildingPayload {
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-const BUILDING_CACHE_KEY = "hacksmu2026.buildingTargets.v2";
+const BUILDING_CACHE_KEY = "nexdrop.buildingTargets.v2";
 const BUILDING_CACHE_VERSION = 2;
 const BUILDING_CACHE_STALE_MS = 30 * 60 * 1000;
 
@@ -329,7 +329,7 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
     lat,
     lng,
     roofArea: toNullableNumber(target.area_in_feet),
-    hasCoolingTower: toNullableBoolean(target.cooling_tower_presence),
+    hasCoolingTower: toNullableNumber(target.cooling_tower_presence),
     coolingTowerConfidence: toNullablePercentScore(target.cooling_tower_confidence),
     viabilityScore: toNullablePercentScore(target.scarcity_score_index),
     confidenceScore: toNullablePercentScore(target.confidence),
@@ -340,7 +340,7 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
     scarcityScoreIndex: toNullableNumber(target.scarcity_score_index),
     impactFeeCreditEligible: toNullableBoolean(target.impact_fee_credit_eligible),
     stormwaterFeeAnnual: toNullableNumber(target.stormwater_fee_annual),
-    taxCreditPotential30pct: toNullableBoolean(target.tax_credit_potential_30pct),
+    taxCreditPotential30pct: toNullableNumber(target.tax_credit_potential_30pct),
     parentCompany: toNullableText(target.parent_company),
     netZeroWaterGoal: toNullableBoolean(target.net_zero_water_goal),
     leedCertificationLevel: toNullableText(target.leed_certification_level),
@@ -355,7 +355,7 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
 
 const fetchAllSupabaseBuildings = async (): Promise<Building[]> => {
   const targetRows = await fetchSupabaseRowsPaged<BuildingTargetRow>(
-    "/rest/v1/building_targets?select=id,full_plus_code,city,industry,parent_company,area_in_feet,confidence,cooling_tower_presence,cooling_tower_confidence,latitude,longitude,impact_fee_credit_eligible,stormwater_fee_annual,tax_credit_potential_30pct,scarcity_score_index,utility_rate_kgal,net_zero_water_goal,leed_certification_level,strategic_priority_notes,created_at&order=id.asc"
+    "/rest/v1/building_targets?select=id,full_plus_code,city,industry,parent_company,area_in_feet,confidence,cooling_tower_presence,cooling_tower_confidence,latitude,longitude,impact_fee_credit_eligible,stormwater_fee_annual,tax_credit_potential_30pct,scarcity_score_index,utility_rate_kgal,leed_certification_level,strategic_priority_notes,created_at&order=id.asc"
   );
 
   const precipRows = await fetchSupabaseRowsPaged<BuildingPrecipRow>(

@@ -54,7 +54,12 @@ const formatRate = (value: number | null | undefined): string => {
   }
   return `$${value.toFixed(2)}/1,000 gal`;
 };
-
+const formatCurrency = (value: number | null | undefined): string => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return NULL_TEXT;
+  }
+  return `$${Math.round(value).toLocaleString()}`;
+};
 const formatScore = (value: number | null | undefined): string => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return NULL_TEXT;
@@ -138,11 +143,11 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
           </div>
 
           <div className="flex items-center justify-between pt-3 border-t border-[#1A1A1A]/10">
-            <span style={{ fontSize: "11px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
-              CONFIDENCE SCORE
+            <span style={{ fontSize: "11px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono uppercase">
+              VIABILITY SCORE
             </span>
             <span style={{ fontSize: "20px", fontWeight: 600 }} className="font-mono">
-              {formatPercent(building.confidenceScore)}
+              {formatScore(building.viabilityScore)}
             </span>
           </div>
         </div>
@@ -155,7 +160,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                 className="p-4 border border-[#1A1A1A]/10 hover:border-[#1A1A1A] hover:bg-[#F4F4F4] transition-all text-left group"
               >
                 <div className="flex items-start justify-between mb-2">
-                  <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
+                  <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono uppercase">
                     ANNUAL RAINFALL
                   </div>
                   <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
@@ -173,7 +178,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                 className="p-4 border border-[#1A1A1A]/10 hover:border-[#1A1A1A] hover:bg-[#F4F4F4] transition-all text-left group"
               >
                 <div className="flex items-start justify-between mb-2">
-                  <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
+                  <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono uppercase">
                     ROOF AREA
                   </div>
                   <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
@@ -192,7 +197,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
               className="w-full p-4 border border-[#1A1A1A]/10 hover:border-[#1A1A1A] hover:bg-[#F4F4F4] transition-all text-left group"
             >
               <div className="flex items-start justify-between mb-2">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
+                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono uppercase">
                   UTILITY RATES
                 </div>
                 <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
@@ -205,9 +210,9 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span style={{ fontSize: "13px" }}>Sewer Discharge</span>
-                  <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
-                    {formatRate(building.sewerRate)}
+                  <span style={{ fontSize: "13px" }}>Tax Credit Potential</span>
+                  <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono text-[#4A5D00]">
+                    {building.taxCreditPotential30pct ? formatCurrency(building.taxCreditPotential30pct) : "-"}
                   </span>
                 </div>
               </div>
@@ -218,8 +223,8 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
               className="w-full p-4 border border-[#1A1A1A]/10 hover:border-[#1A1A1A] hover:bg-[#F4F4F4] transition-all text-left group"
             >
               <div className="flex items-start justify-between mb-2">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
-                  ESG LEED GOALS
+                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono uppercase">
+                  LEED CERT & TRUE DATA
                 </div>
                 <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
               </div>
@@ -229,7 +234,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
             </button>
 
             <div className="p-6 border border-[#1A1A1A] bg-[#F4F4F4]">
-              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-4 font-mono">
+              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-4 font-mono uppercase">
                 DATA WIDGET
               </div>
 
@@ -279,14 +284,14 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                     Cooling Tower
                   </span>
                   <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
-                    {formatBoolean(building.hasCoolingTower)}
+                    {building.hasCoolingTower !== null ? building.hasCoolingTower : "null"}
                   </span>
                 </div>
               </div>
             </div>
 
             <div className="p-6 border border-[#1A1A1A] bg-[#E8F5E9]">
-              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500, color: "#2E7D32" }} className="mb-2 font-mono flex items-center justify-between">
+              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500, color: "#2E7D32" }} className="mb-2 font-mono uppercase flex items-center justify-between">
                 <span>AI INVESTMENT ANALYSIS</span>
                 <span className="bg-[#4CAF50] text-white px-2 py-0.5 rounded text-[9px]">{matchLabel}</span>
               </div>
