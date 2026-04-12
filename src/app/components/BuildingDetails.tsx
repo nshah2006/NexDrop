@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Building } from "./mockData";
-import { X, Volume2, ChevronRight } from "lucide-react";
+import { X, ChevronRight } from "lucide-react";
 import { DetailedMetricPanel } from "./DetailedMetricPanel";
 
 interface BuildingDetailsProps {
@@ -83,18 +83,6 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
   if (!building) {
     return null;
   }
-
-  const handleVoiceClick = () => {
-    alert(
-      `Voice brief for ${formatText(building.name)}:\n\n` +
-        `Roof area: ${formatSquareFeet(building.roofArea)}\n` +
-        `City: ${formatText(building.city)}\n` +
-        `Industry: ${formatText(building.industry)}\n` +
-        `Annual rainfall: ${formatRainfallInches(building.rainfall)}\n` +
-        `Viability score: ${formatScore(building.viabilityScore)}\n` +
-        `ESG notes: ${formatText(building.esgGoals)}`
-    );
-  };
 
   const matchLabel =
     typeof building.viabilityScore === "number" && Number.isFinite(building.viabilityScore)
@@ -229,7 +217,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                 <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
               </div>
               <p style={{ fontSize: "13px", lineHeight: "1.6" }}>
-                {formatText(building.esgGoals)}
+                {formatText(building.leedCertificationLevel)}
               </p>
             </button>
 
@@ -304,18 +292,6 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
               </div>
             </div>
           </div>
-        </div>
-
-        <div className="p-6 border-t border-[#1A1A1A]/10">
-          <button
-            onClick={handleVoiceClick}
-            className="w-full bg-[#1A1A1A] text-[#F4F4F4] py-4 flex items-center justify-center gap-3 hover:bg-[#2A2A2A] transition-colors"
-          >
-            <Volume2 size={20} />
-            <span style={{ fontSize: "12px", letterSpacing: "0.15em", fontWeight: 500 }}>
-              PLAY VOICE BRIEF
-            </span>
-          </button>
         </div>
       </motion.div>
     </>

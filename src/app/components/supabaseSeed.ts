@@ -21,6 +21,7 @@ interface BuildingTargetRow {
   leed_certification_level: string | null;
   strategic_priority_notes: string | null;
   created_at: string | null;
+  viability_score?: number | null;
 }
 
 interface BuildingPrecipRow {
@@ -328,7 +329,7 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
     roofArea: toNullableNumber(target.area_in_feet),
     hasCoolingTower: toNullableNumber(target.cooling_tower_presence),
     coolingTowerConfidence: toNullablePercentScore(target.cooling_tower_confidence),
-    viabilityScore: toNullablePercentScore(target.scarcity_score_index),
+    viabilityScore: toNullablePercentScore(target.viability_score),
     confidenceScore: toNullablePercentScore(target.confidence),
     rainfall: computeAnnualRainfallInches(monthlyStats),
     waterRate: utilityRateKgal,
@@ -352,7 +353,7 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
 
 const fetchAllSupabaseBuildings = async (): Promise<Building[]> => {
   const targetRows = await fetchSupabaseRowsPaged<BuildingTargetRow>(
-    "/rest/v1/building_targets?select=id,full_plus_code,city,industry,parent_company,area_in_feet,confidence,cooling_tower_presence,cooling_tower_confidence,latitude,longitude,impact_fee_credit_eligible,stormwater_fee_annual,tax_credit_potential_30pct,scarcity_score_index,utility_rate_kgal,leed_certification_level,strategic_priority_notes,created_at&order=id.asc"
+    "/rest/v1/building_targets?select=id,full_plus_code,city,industry,parent_company,area_in_feet,confidence,cooling_tower_presence,cooling_tower_confidence,latitude,longitude,impact_fee_credit_eligible,stormwater_fee_annual,tax_credit_potential_30pct,scarcity_score_index,utility_rate_kgal,leed_certification_level,strategic_priority_notes,created_at,viability_score&order=id.asc"
   );
 
   const precipRows = await fetchSupabaseRowsPaged<BuildingPrecipRow>(
