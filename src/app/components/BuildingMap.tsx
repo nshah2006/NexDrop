@@ -13,7 +13,7 @@ interface BuildingMapProps {
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "YOUR_MAPBOX_TOKEN_HERE";
 
 const cityCoordinates: Record<string, { lng: number; lat: number; zoom: number }> = {
-  All: { lng: -97.4, lat: 31.3, zoom: 6.8 },
+  All: { lng: -97.2137419, lat: 31.5911866, zoom: 8 },
   Dallas: { lng: -96.797, lat: 32.776, zoom: 11 },
   Austin: { lng: -97.743, lat: 30.267, zoom: 11 },
   "Fort Worth": { lng: -97.3308, lat: 32.7254, zoom: 11 },
@@ -37,6 +37,41 @@ export function BuildingMap({ city, buildings, selectedBuilding, onBuildingClick
   const map = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<mapboxgl.Marker[]>([]);
   const [mapError, setMapError] = useState(false);
+
+  const handleZoomIn = () => {
+    map.current?.zoomIn({ duration: 250 });
+  };
+
+  const handleZoomOut = () => {
+    map.current?.zoomOut({ duration: 250 });
+  };
+
+  useEffect(() => {
+    if (!mapContainer.current) {
+      return;
+    }
+
+    const container = mapContainer.current;
+    const resizeMap = () => {
+      map.current?.resize();
+    };
+
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(() => {
+        resizeMap();
+      });
+      observer.observe(container);
+
+      return () => {
+        observer.disconnect();
+      };
+    }
+
+    window.addEventListener("resize", resizeMap);
+    return () => {
+      window.removeEventListener("resize", resizeMap);
+    };
+  }, []);
 
   useEffect(() => {
     if (!mapContainer.current) {
@@ -127,6 +162,7 @@ export function BuildingMap({ city, buildings, selectedBuilding, onBuildingClick
         zoom: 17.5,
         pitch: 0,
         bearing: 0,
+        offset: [-110, 0],
         duration: 2000,
         essential: true,
       });
@@ -315,5 +351,28 @@ export function BuildingMap({ city, buildings, selectedBuilding, onBuildingClick
     );
   }
 
-  return <div ref={mapContainer} className="w-full h-full" />;
+  return (
+    <div className="w-full h-full relative">
+      <div ref={mapContainer} className="w-full h-full" />
+
+      <div className="absolute top-4 right-4 flex flex-col border border-[#1A1A1A]/30 bg-white shadow-sm overflow-hidden">
+        <button
+          onClick={handleZoomIn}
+          className="w-9 h-9 flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F4F4] transition-colors"
+          title="Zoom In"
+          aria-label="Zoom In"
+        >
+          +
+        </button>
+        <button
+          onClick={handleZoomOut}
+          className="w-9 h-9 flex items-center justify-center text-[#1A1A1A] hover:bg-[#F4F4F4] transition-colors border-t border-[#1A1A1A]/20"
+          title="Zoom Out"
+          aria-label="Zoom Out"
+        >
+          -
+        </button>
+      </div>
+    </div>
+  );
 }

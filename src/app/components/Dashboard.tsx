@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useCallback, useState, useMemo, useEffect } from "react";
 import { AnimatePresence } from "motion/react";
 import { BuildingMap } from "./BuildingMap";
 import { FilterSidebar } from "./FilterSidebar";
@@ -6,10 +6,35 @@ import { BuildingDetails } from "./BuildingDetails";
 import { Building } from "./mockData";
 import { isBuildingCacheStale, readCachedBuildings, refreshSupabaseBuildings } from "./supabaseSeed";
 
+const AUTO_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
+
+const normalizeIndustry = (value: string | null): string | null => {
+  if (value === null) {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.toLowerCase() === "null") {
+    return null;
+  }
+
+  return trimmed;
+};
+
+const toDataErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof Error) {
+    if (error.message.includes("(400)") || /\b400\b/.test(error.message)) {
+      return "Please try using a private network.";
+    }
+    return error.message;
+  }
+
+  return fallback;
+};
+
 export function Dashboard() {
   const [city, setCity] = useState<string>("All");
-  const [industry, setIndustry] = useState<string>("All");
-  const [filterRoofArea, setFilterRoofArea] = useState(false);
+  const [industry, setIndustry] = useState<string[]>(["All"]);
   const [filterCoolingTower, setFilterCoolingTower] = useState(false);
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -18,6 +43,22 @@ export function Dashboard() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   const [dataError, setDataError] = useState<string | null>(null);
+
+  const handleRefreshData = useCallback(async () => {
+    setIsRefreshing(true);
+    setDataError(null);
+
+    try {
+      const freshPayload = await refreshSupabaseBuildings();
+      setAllBuildings(freshPayload.buildings);
+      setLastUpdatedAt(freshPayload.cachedAt);
+    } catch (error) {
+      setDataError(toDataErrorMessage(error, "Unable to refresh Supabase data."));
+    } finally {
+      setIsRefreshing(false);
+      setIsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -49,7 +90,7 @@ export function Dashboard() {
             return;
           }
 
-          setDataError(error instanceof Error ? error.message : "Unable to load Supabase data.");
+          setDataError(toDataErrorMessage(error, "Unable to load Supabase data."));
         } finally {
           if (isMounted) {
             setIsRefreshing(false);
@@ -79,7 +120,10 @@ export function Dashboard() {
   const industryOptions = useMemo(() => {
     const uniqueIndustries = new Set<string>();
     allBuildings.forEach((building) => {
-      uniqueIndustries.add(building.industry ?? "null");
+      const normalizedIndustry = normalizeIndustry(building.industry);
+      if (normalizedIndustry !== null) {
+        uniqueIndustries.add(normalizedIndustry);
+      }
     });
     return Array.from(uniqueIndustries).sort((a, b) => a.localeCompare(b));
   }, [allBuildings]);
@@ -91,17 +135,45 @@ export function Dashboard() {
   }, [city, cityOptions]);
 
   useEffect(() => {
-    if (industry !== "All" && !industryOptions.includes(industry)) {
-      setIndustry("All");
-    }
+    setIndustry((currentSelection) => {
+      if (currentSelection.includes("All")) {
+        return currentSelection.length === 1 ? currentSelection : ["All"];
+      }
+
+      const validSelections = currentSelection.filter((option) => industryOptions.includes(option));
+      if (validSelections.length === 0) {
+        return ["All"];
+      }
+
+      if (
+        validSelections.length === currentSelection.length
+        && validSelections.every((value, index) => value === currentSelection[index])
+      ) {
+        return currentSelection;
+      }
+
+      return validSelections;
+    });
   }, [industry, industryOptions]);
 
   const filteredBuildings = useMemo(() => {
     return allBuildings
       .filter((building) => city === "All" || (building.city ?? "null") === city)
-      .filter((building) => industry === "All" || (building.industry ?? "null") === industry)
-      .filter((building) => !filterRoofArea || (building.roofArea ?? Number.NEGATIVE_INFINITY) >= 100000)
-      .filter((building) => !filterCoolingTower || building.hasCoolingTower === true)
+      .filter((building) => {
+        if (industry.includes("All")) {
+          return true;
+        }
+
+        const normalizedIndustry = normalizeIndustry(building.industry);
+        return normalizedIndustry !== null && industry.includes(normalizedIndustry);
+      })
+      .filter(
+        (building) =>
+          !filterCoolingTower
+          || (typeof building.coolingTowerConfidence === "number"
+            && Number.isFinite(building.coolingTowerConfidence)
+            && building.coolingTowerConfidence > 1)
+      )
       .sort((a, b) => {
         const viabilityA = a.viabilityScore ?? Number.NEGATIVE_INFINITY;
         const viabilityB = b.viabilityScore ?? Number.NEGATIVE_INFINITY;
@@ -113,7 +185,7 @@ export function Dashboard() {
         const confidenceB = b.confidenceScore ?? Number.NEGATIVE_INFINITY;
         return confidenceB - confidenceA;
       });
-  }, [allBuildings, city, industry, filterRoofArea, filterCoolingTower]);
+  }, [allBuildings, city, industry, filterCoolingTower]);
 
   useEffect(() => {
     if (!selectedBuilding) {
@@ -143,20 +215,18 @@ export function Dashboard() {
     }
   }, [filteredBuildings, selectedBuilding]);
 
-  const handleRefreshData = async () => {
-    setIsRefreshing(true);
-    setDataError(null);
-
-    try {
-      const freshPayload = await refreshSupabaseBuildings();
-      setAllBuildings(freshPayload.buildings);
-      setLastUpdatedAt(freshPayload.cachedAt);
-    } catch (error) {
-      setDataError(error instanceof Error ? error.message : "Unable to refresh Supabase data.");
-    } finally {
-      setIsRefreshing(false);
-      setIsLoading(false);
+  const handleIndustrySelectionChange = (selectedValues: string[]) => {
+    const deduped = Array.from(new Set(selectedValues));
+    if (deduped.length === 0 || deduped.includes("All")) {
+      setIndustry(["All"]);
+      return;
     }
+
+    setIndustry(deduped.filter((value) => value !== "All"));
+  };
+
+  const handleIndustrySelectionReset = () => {
+    setIndustry(["All"]);
   };
 
   const handleBuildingSelect = (building: Building) => {
@@ -169,9 +239,23 @@ export function Dashboard() {
     setIsSidebarCollapsed(false);
   };
 
-  const handleSidebarExpand = () => {
-    setIsSidebarCollapsed(false);
+  const handleSidebarToggle = () => {
+    setIsSidebarCollapsed((current) => !current);
   };
+
+  useEffect(() => {
+    if (lastUpdatedAt === null) {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      void handleRefreshData();
+    }, AUTO_REFRESH_INTERVAL_MS);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [lastUpdatedAt, handleRefreshData]);
 
   return (
     <div className="size-full flex bg-[#F4F4F4]">
@@ -181,9 +265,8 @@ export function Dashboard() {
         onCityChange={setCity}
         industry={industry}
         industryOptions={industryOptions}
-        onIndustryChange={setIndustry}
-        filterRoofArea={filterRoofArea}
-        onFilterRoofAreaChange={setFilterRoofArea}
+        onIndustryChange={handleIndustrySelectionChange}
+        onIndustryClearSelection={handleIndustrySelectionReset}
         filterCoolingTower={filterCoolingTower}
         onFilterCoolingTowerChange={setFilterCoolingTower}
         onRefreshData={handleRefreshData}
@@ -191,11 +274,12 @@ export function Dashboard() {
         isRefreshing={isRefreshing}
         lastUpdatedAt={lastUpdatedAt}
         dataError={dataError}
+        totalRecords={allBuildings.length}
         buildings={filteredBuildings}
         selectedBuilding={selectedBuilding}
         onBuildingSelect={handleBuildingSelect}
         collapsed={isSidebarCollapsed}
-        onExpand={handleSidebarExpand}
+        onToggleCollapse={handleSidebarToggle}
       />
 
       <div className="flex-1 relative">
