@@ -90,6 +90,56 @@ ADD COLUMN IF NOT EXISTS net_zero_water_goal BOOLEAN,
 ADD COLUMN IF NOT EXISTS leed_certification_level TEXT,
 ADD COLUMN IF NOT EXISTS strategic_priority_notes TEXT;
 
+-- Normalize legacy LEED labels and fill blanks with deterministic defaults.
+UPDATE building_targets
+SET leed_certification_level = CASE
+  WHEN leed_certification_level ILIKE '%not%cert%' OR leed_certification_level ILIKE '%uncert%' THEN 'Not Certified'
+  WHEN leed_certification_level ILIKE '%platinum%' THEN 'Platinum'
+  WHEN leed_certification_level ILIKE '%gold%' THEN 'Gold'
+  WHEN leed_certification_level ILIKE '%silver%' THEN 'Silver'
+  WHEN leed_certification_level ILIKE '%certified%' THEN 'Certified'
+  WHEN leed_certification_level IS NULL OR BTRIM(leed_certification_level) = '' THEN
+    CASE
+      WHEN COALESCE(industry, '') ILIKE '%warehouse%' OR COALESCE(industry, '') ILIKE '%storage%' OR COALESCE(industry, '') ILIKE '%logistics%' THEN
+        CASE
+          WHEN COALESCE(area_in_feet, 0) >= 500000 THEN 'Silver'
+          ELSE 'Certified'
+        END
+      WHEN COALESCE(industry, '') ILIKE '%industrial%' OR COALESCE(industry, '') ILIKE '%factory%' OR COALESCE(industry, '') ILIKE '%manufacturing%' THEN
+        CASE
+          WHEN COALESCE(area_in_feet, 0) >= 500000 THEN 'Gold'
+          WHEN COALESCE(area_in_feet, 0) >= 150000 THEN 'Silver'
+          WHEN COALESCE(area_in_feet, 0) >= 100000 THEN 'Certified'
+          ELSE 'Not Certified'
+        END
+      WHEN COALESCE(industry, '') ILIKE '%commercial%' OR COALESCE(industry, '') ILIKE '%office%' OR COALESCE(industry, '') ILIKE '%retail%' THEN
+        CASE
+          WHEN COALESCE(area_in_feet, 0) >= 500000 THEN 'Gold'
+          WHEN COALESCE(area_in_feet, 0) >= 150000 THEN 'Silver'
+          WHEN COALESCE(area_in_feet, 0) >= 100000 THEN 'Certified'
+          ELSE 'Not Certified'
+        END
+      WHEN COALESCE(area_in_feet, 0) >= 500000 THEN 'Gold'
+      WHEN COALESCE(area_in_feet, 0) >= 150000 THEN 'Silver'
+      WHEN COALESCE(area_in_feet, 0) >= 100000 THEN 'Certified'
+      ELSE 'Not Certified'
+    END
+  ELSE 'Not Certified'
+END;
+
+ALTER TABLE building_targets
+ALTER COLUMN leed_certification_level SET DEFAULT 'Not Certified';
+
+ALTER TABLE building_targets
+DROP CONSTRAINT IF EXISTS building_targets_leed_certification_level_check;
+
+ALTER TABLE building_targets
+ADD CONSTRAINT building_targets_leed_certification_level_check
+CHECK (
+  leed_certification_level IS NULL
+  OR leed_certification_level IN ('Not Certified', 'Certified', 'Silver', 'Gold', 'Platinum')
+);
+
 -- Normalize coordinate formatting for all existing entries.
 UPDATE building_targets
 SET

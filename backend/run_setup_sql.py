@@ -21,6 +21,20 @@ def _masked_db_url(db_url):
         return "<invalid-url>"
 
 
+def _derive_direct_db_url(db_url):
+    try:
+        parsed = urlparse(db_url)
+        username = parsed.username or ""
+        password = parsed.password or ""
+        if "." not in username or not password:
+            return None
+        project_ref = username.split(".", 1)[1]
+        encoded_password = quote(password, safe='')
+        return f"postgresql://postgres:{encoded_password}@db.{project_ref}.supabase.co:5432/postgres"
+    except Exception:
+        return None
+
+
 def _connect_supabase():
     if not DB_URL:
         raise RuntimeError("Please set SUPABASE_DB_URL in your .env file")
@@ -35,6 +49,15 @@ def _connect_supabase():
         print(f"SUPABASE_DB_URL (masked): {_masked_db_url(DB_URL)}")
 
         if "Tenant or user not found" in err_msg:
+            fallback_url = _derive_direct_db_url(DB_URL)
+            if fallback_url:
+                print("Pooler lookup failed. Trying direct DB host fallback...")
+                print(f"Fallback DB URL (masked): {_masked_db_url(fallback_url)}")
+                try:
+                    return psycopg2.connect(fallback_url, connect_timeout=10)
+                except psycopg2.OperationalError as fallback_error:
+                    print(f"Direct host fallback failed: {fallback_error}")
+
             print("The Supabase pooler could not map your tenant/user.")
             print("Copy the exact DB connection string from Supabase Dashboard > Project Settings > Database > Connection string.")
             print("Do not hand-edit the pooler host, username, or project ref.")

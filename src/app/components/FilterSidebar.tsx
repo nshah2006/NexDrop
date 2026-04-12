@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from "react";
 import { motion } from "motion/react";
 import { Building } from "./mockData";
-import { User, Settings, Menu, LogOut, RefreshCcw } from "lucide-react";
+import { Settings, Menu, LogOut, RefreshCcw } from "lucide-react";
 import { useAuth0 } from "@auth0/auth0-react";
 
 interface FilterSidebarProps {
@@ -11,8 +11,6 @@ interface FilterSidebarProps {
   industry: string;
   industryOptions: string[];
   onIndustryChange: (industry: string) => void;
-  filterRoofArea: boolean;
-  onFilterRoofAreaChange: (value: boolean) => void;
   filterCoolingTower: boolean;
   onFilterCoolingTowerChange: (value: boolean) => void;
   onRefreshData: () => void;
@@ -20,11 +18,12 @@ interface FilterSidebarProps {
   isRefreshing: boolean;
   lastUpdatedAt: number | null;
   dataError: string | null;
+  totalRecords: number;
   buildings: Building[];
   selectedBuilding: Building | null;
   onBuildingSelect: (building: Building) => void;
   collapsed: boolean;
-  onExpand: () => void;
+  onToggleCollapse: () => void;
 }
 
 const NULL_TEXT = "null";
@@ -83,8 +82,6 @@ export function FilterSidebar({
   industry,
   industryOptions,
   onIndustryChange,
-  filterRoofArea,
-  onFilterRoofAreaChange,
   filterCoolingTower,
   onFilterCoolingTowerChange,
   onRefreshData,
@@ -92,11 +89,12 @@ export function FilterSidebar({
   isRefreshing,
   lastUpdatedAt,
   dataError,
+  totalRecords,
   buildings,
   selectedBuilding,
   onBuildingSelect,
   collapsed,
-  onExpand,
+  onToggleCollapse,
 }: FilterSidebarProps) {
   const { logout } = useAuth0();
   const listContainerRef = useRef<HTMLDivElement>(null);
@@ -156,17 +154,16 @@ export function FilterSidebar({
       <motion.div
         initial={false}
         animate={{ width: 60 }}
-        className="h-full bg-white border-r border-[#1A1A1A]/10 flex flex-col items-center py-6 gap-6 cursor-pointer group"
-        onClick={onExpand}
-        title="Expand Sidebar"
+        className="h-full bg-white border-r border-[#1A1A1A]/10 flex flex-col items-center py-6 gap-6"
       >
-        <button className="p-2 rounded-md bg-[#1A1A1A] group-hover:bg-[#2A2A2A] transition-colors">
+        <button
+          className="p-2 rounded-md bg-[#1A1A1A] hover:bg-[#2A2A2A] transition-colors"
+          onClick={onToggleCollapse}
+          title="Expand Sidebar"
+        >
           <Menu size={20} className="text-white" />
         </button>
         <div className="flex-1" />
-        <button className="p-2 hover:bg-[#F4F4F4] transition-colors rounded-md" onClick={(event) => event.stopPropagation()}>
-          <User size={20} className="text-[#1A1A1A]" />
-        </button>
         <button className="p-2 hover:bg-[#F4F4F4] transition-colors rounded-md" onClick={(event) => event.stopPropagation()}>
           <Settings size={20} className="text-[#1A1A1A]" />
         </button>
@@ -203,8 +200,12 @@ export function FilterSidebar({
     >
       <div className="p-6 border-b border-[#1A1A1A]/10">
         <div className="flex items-center justify-between mb-6">
-          <button className="p-2 hover:bg-[#F4F4F4] transition-colors">
-            <User size={20} className="text-[#1A1A1A]" />
+          <button
+            className="p-2 hover:bg-[#F4F4F4] transition-colors"
+            onClick={onToggleCollapse}
+            title="Collapse Sidebar"
+          >
+            <Menu size={20} className="text-[#1A1A1A]" />
           </button>
           <div className="flex gap-2">
             <button className="p-2 hover:bg-[#F4F4F4] transition-colors">
@@ -278,28 +279,6 @@ export function FilterSidebar({
               <div className="relative">
                 <input
                   type="checkbox"
-                  checked={filterRoofArea}
-                  onChange={(event) => onFilterRoofAreaChange(event.target.checked)}
-                  className="peer sr-only"
-                />
-                <div className="w-5 h-5 border border-[#1A1A1A] peer-checked:bg-[#1A1A1A] transition-colors" />
-                <svg
-                  className="absolute top-1 left-1 w-3 h-3 text-[#F4F4F4] opacity-0 peer-checked:opacity-100 pointer-events-none"
-                  viewBox="0 0 12 12"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <polyline points="2,6 5,9 10,3" />
-                </svg>
-              </div>
-              <span style={{ fontSize: "13px" }}>Roof Area &gt; 100,000 sq ft</span>
-            </label>
-
-            <label className="flex items-center gap-3 cursor-pointer group">
-              <div className="relative">
-                <input
-                  type="checkbox"
                   checked={filterCoolingTower}
                   onChange={(event) => onFilterCoolingTowerChange(event.target.checked)}
                   className="peer sr-only"
@@ -337,7 +316,7 @@ export function FilterSidebar({
               Last update: {formatLastUpdated(lastUpdatedAt)}
             </div>
             <div style={{ fontSize: "11px", lineHeight: "1.5" }} className="text-[#6B6B6B]">
-              Loaded records: {visibleBuildings.length}/{buildings.length}
+              Total records: {totalRecords}
             </div>
             {dataError && (
               <div style={{ fontSize: "11px", lineHeight: "1.5" }} className="text-[#d32f2f] mt-2">
