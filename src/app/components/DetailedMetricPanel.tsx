@@ -188,7 +188,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Annual Rainfall Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Last 12 months of min/avg/max precipitation from building_precip_monthly, including current month
+                  Last 12 months of min/avg/max precipitation from building precip monthly, including current month
                 </p>
               </div>
             </div>
@@ -275,7 +275,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Roof Area Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Building attributes with derived annual collection potential
+                  Direct building targets attributes with derived annual collection potential
                 </p>
               </div>
             </div>
@@ -351,7 +351,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Utility Rate Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Utility and policy-related financial markers
+                  Direct utility and policy-related attributes from building targets
                 </p>
               </div>
             </div>

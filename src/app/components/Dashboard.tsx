@@ -8,8 +8,7 @@ import { isBuildingCacheStale, readCachedBuildings, refreshSupabaseBuildings } f
 
 export function Dashboard() {
   const [city, setCity] = useState<string>("All");
-  const [industry, setIndustry] = useState<string>("All");
-  const [filterRoofArea, setFilterRoofArea] = useState(false);
+  const [industry, setIndustry] = useState<string[]>([]);
   const [filterCoolingTower, setFilterCoolingTower] = useState(false);
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -91,17 +90,19 @@ export function Dashboard() {
   }, [city, cityOptions]);
 
   useEffect(() => {
-    if (industry !== "All" && !industryOptions.includes(industry)) {
-      setIndustry("All");
+    if (industry.length > 0) {
+      const validIndustries = industry.filter((ind) => industryOptions.includes(ind));
+      if (validIndustries.length !== industry.length) {
+        setIndustry(validIndustries);
+      }
     }
   }, [industry, industryOptions]);
 
   const filteredBuildings = useMemo(() => {
     return allBuildings
       .filter((building) => city === "All" || (building.city ?? "null") === city)
-      .filter((building) => industry === "All" || (building.industry ?? "null") === industry)
-      .filter((building) => !filterRoofArea || (building.roofArea ?? Number.NEGATIVE_INFINITY) >= 100000)
-      .filter((building) => !filterCoolingTower || (building.hasCoolingTower !== null && building.hasCoolingTower > 0))
+      .filter((building) => industry.length === 0 || industry.includes(building.industry ?? "null"))
+      .filter((building) => !filterCoolingTower || (building.coolingTowerConfidence !== null && building.coolingTowerConfidence > 1))
       .sort((a, b) => {
         const viabilityA = a.viabilityScore ?? Number.NEGATIVE_INFINITY;
         const viabilityB = b.viabilityScore ?? Number.NEGATIVE_INFINITY;
@@ -113,7 +114,7 @@ export function Dashboard() {
         const confidenceB = b.confidenceScore ?? Number.NEGATIVE_INFINITY;
         return confidenceB - confidenceA;
       });
-  }, [allBuildings, city, industry, filterRoofArea, filterCoolingTower]);
+  }, [allBuildings, city, industry, filterCoolingTower]);
 
   useEffect(() => {
     if (!selectedBuilding) {
@@ -169,8 +170,8 @@ export function Dashboard() {
     setIsSidebarCollapsed(false);
   };
 
-  const handleSidebarExpand = () => {
-    setIsSidebarCollapsed(false);
+  const handleSidebarToggle = () => {
+    setIsSidebarCollapsed((current) => !current);
   };
 
   return (
@@ -182,8 +183,6 @@ export function Dashboard() {
         industry={industry}
         industryOptions={industryOptions}
         onIndustryChange={setIndustry}
-        filterRoofArea={filterRoofArea}
-        onFilterRoofAreaChange={setFilterRoofArea}
         filterCoolingTower={filterCoolingTower}
         onFilterCoolingTowerChange={setFilterCoolingTower}
         onRefreshData={handleRefreshData}
@@ -191,11 +190,12 @@ export function Dashboard() {
         isRefreshing={isRefreshing}
         lastUpdatedAt={lastUpdatedAt}
         dataError={dataError}
+        totalRecords={allBuildings.length}
         buildings={filteredBuildings}
         selectedBuilding={selectedBuilding}
         onBuildingSelect={handleBuildingSelect}
         collapsed={isSidebarCollapsed}
-        onExpand={handleSidebarExpand}
+        onToggleCollapse={handleSidebarToggle}
       />
 
       <div className="flex-1 relative">

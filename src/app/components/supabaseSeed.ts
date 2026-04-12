@@ -291,6 +291,9 @@ const fetchSupabaseRowsPaged = async <T>(path: string, pageSize = 1000): Promise
     }
 
     if (!response.ok) {
+      if (response.status === 400) {
+        throw new Error("Please try using a private network.");
+      }
       throw new Error(`Supabase request failed (${response.status}): ${response.statusText}`);
     }
 
