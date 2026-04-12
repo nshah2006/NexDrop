@@ -1,31 +1,163 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { AnimatePresence } from "motion/react";
 import { BuildingMap } from "./BuildingMap";
 import { FilterSidebar } from "./FilterSidebar";
 import { BuildingDetails } from "./BuildingDetails";
-import { mockBuildings, Building } from "./mockData";
+import { Building } from "./mockData";
+import { isBuildingCacheStale, readCachedBuildings, refreshSupabaseBuildings } from "./supabaseSeed";
 
 export function Dashboard() {
-  const [city, setCity] = useState<"Dallas" | "Austin" | "Fort Worth">("Dallas");
+  const [city, setCity] = useState<string>("All");
   const [industry, setIndustry] = useState<string>("All");
   const [filterRoofArea, setFilterRoofArea] = useState(false);
   const [filterCoolingTower, setFilterCoolingTower] = useState(false);
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [allBuildings, setAllBuildings] = useState<Building[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [dataError, setDataError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const hydrateBuildings = async () => {
+      const cached = readCachedBuildings();
+      if (cached && isMounted) {
+        setAllBuildings(cached.buildings);
+        setLastUpdatedAt(cached.cachedAt);
+        setIsLoading(false);
+      }
+
+      if (!cached || isBuildingCacheStale(cached.cachedAt)) {
+        if (isMounted) {
+          setIsRefreshing(true);
+        }
+
+        try {
+          const freshPayload = await refreshSupabaseBuildings();
+          if (!isMounted) {
+            return;
+          }
+
+          setAllBuildings(freshPayload.buildings);
+          setLastUpdatedAt(freshPayload.cachedAt);
+          setDataError(null);
+        } catch (error) {
+          if (!isMounted) {
+            return;
+          }
+
+          setDataError(error instanceof Error ? error.message : "Unable to load Supabase data.");
+        } finally {
+          if (isMounted) {
+            setIsRefreshing(false);
+            setIsLoading(false);
+          }
+        }
+      } else if (isMounted) {
+        setIsLoading(false);
+      }
+    };
+
+    void hydrateBuildings();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const cityOptions = useMemo(() => {
+    const uniqueCities = new Set<string>();
+    allBuildings.forEach((building) => {
+      uniqueCities.add(building.city ?? "null");
+    });
+    return Array.from(uniqueCities).sort((a, b) => a.localeCompare(b));
+  }, [allBuildings]);
+
+  const industryOptions = useMemo(() => {
+    const uniqueIndustries = new Set<string>();
+    allBuildings.forEach((building) => {
+      uniqueIndustries.add(building.industry ?? "null");
+    });
+    return Array.from(uniqueIndustries).sort((a, b) => a.localeCompare(b));
+  }, [allBuildings]);
+
+  useEffect(() => {
+    if (city !== "All" && !cityOptions.includes(city)) {
+      setCity("All");
+    }
+  }, [city, cityOptions]);
+
+  useEffect(() => {
+    if (industry !== "All" && !industryOptions.includes(industry)) {
+      setIndustry("All");
+    }
+  }, [industry, industryOptions]);
 
   const filteredBuildings = useMemo(() => {
-    // Only show buildings if at least one filter is applied
-    if (!filterRoofArea && !filterCoolingTower && industry === "All") {
-      return [];
+    return allBuildings
+      .filter((building) => city === "All" || (building.city ?? "null") === city)
+      .filter((building) => industry === "All" || (building.industry ?? "null") === industry)
+      .filter((building) => !filterRoofArea || (building.roofArea ?? Number.NEGATIVE_INFINITY) >= 100000)
+      .filter((building) => !filterCoolingTower || building.hasCoolingTower === true)
+      .sort((a, b) => {
+        const viabilityA = a.viabilityScore ?? Number.NEGATIVE_INFINITY;
+        const viabilityB = b.viabilityScore ?? Number.NEGATIVE_INFINITY;
+        if (viabilityA !== viabilityB) {
+          return viabilityB - viabilityA;
+        }
+
+        const confidenceA = a.confidenceScore ?? Number.NEGATIVE_INFINITY;
+        const confidenceB = b.confidenceScore ?? Number.NEGATIVE_INFINITY;
+        return confidenceB - confidenceA;
+      });
+  }, [allBuildings, city, industry, filterRoofArea, filterCoolingTower]);
+
+  useEffect(() => {
+    if (!selectedBuilding) {
+      return;
     }
 
-    return mockBuildings
-      .filter((building) => building.city === city)
-      .filter((building) => industry === "All" || building.industry === industry)
-      .filter((building) => !filterRoofArea || building.roofArea >= 100000)
-      .filter((building) => !filterCoolingTower || building.hasCoolingTower)
-      .sort((a, b) => b.viabilityScore - a.viabilityScore);
-  }, [city, industry, filterRoofArea, filterCoolingTower]);
+    const updatedBuilding = allBuildings.find((building) => building.id === selectedBuilding.id);
+    if (!updatedBuilding) {
+      setSelectedBuilding(null);
+      setIsSidebarCollapsed(false);
+      return;
+    }
+
+    if (updatedBuilding !== selectedBuilding) {
+      setSelectedBuilding(updatedBuilding);
+    }
+  }, [allBuildings, selectedBuilding]);
+
+  useEffect(() => {
+    if (!selectedBuilding) {
+      return;
+    }
+
+    if (!filteredBuildings.some((building) => building.id === selectedBuilding.id)) {
+      setSelectedBuilding(null);
+      setIsSidebarCollapsed(false);
+    }
+  }, [filteredBuildings, selectedBuilding]);
+
+  const handleRefreshData = async () => {
+    setIsRefreshing(true);
+    setDataError(null);
+
+    try {
+      const freshPayload = await refreshSupabaseBuildings();
+      setAllBuildings(freshPayload.buildings);
+      setLastUpdatedAt(freshPayload.cachedAt);
+    } catch (error) {
+      setDataError(error instanceof Error ? error.message : "Unable to refresh Supabase data.");
+    } finally {
+      setIsRefreshing(false);
+      setIsLoading(false);
+    }
+  };
 
   const handleBuildingSelect = (building: Building) => {
     setSelectedBuilding(building);
@@ -45,13 +177,20 @@ export function Dashboard() {
     <div className="size-full flex bg-[#F4F4F4]">
       <FilterSidebar
         city={city}
+        cityOptions={cityOptions}
         onCityChange={setCity}
         industry={industry}
+        industryOptions={industryOptions}
         onIndustryChange={setIndustry}
         filterRoofArea={filterRoofArea}
         onFilterRoofAreaChange={setFilterRoofArea}
         filterCoolingTower={filterCoolingTower}
         onFilterCoolingTowerChange={setFilterCoolingTower}
+        onRefreshData={handleRefreshData}
+        isLoading={isLoading}
+        isRefreshing={isRefreshing}
+        lastUpdatedAt={lastUpdatedAt}
+        dataError={dataError}
         buildings={filteredBuildings}
         selectedBuilding={selectedBuilding}
         onBuildingSelect={handleBuildingSelect}
