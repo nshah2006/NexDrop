@@ -54,7 +54,12 @@ const formatRate = (value: number | null | undefined): string => {
   }
   return `$${value.toFixed(2)}/1,000 gal`;
 };
-
+const formatCurrency = (value: number | null | undefined): string => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return NULL_TEXT;
+  }
+  return `$${Math.round(value).toLocaleString()}`;
+};
 const formatScore = (value: number | null | undefined): string => {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return NULL_TEXT;
@@ -205,9 +210,9 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span style={{ fontSize: "13px" }}>Sewer Discharge</span>
-                  <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
-                    {formatRate(building.sewerRate)}
+                  <span style={{ fontSize: "13px" }}>Tax Credit Potential</span>
+                  <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono text-[#4A5D00]">
+                    {building.taxCreditPotential30pct ? formatCurrency(building.taxCreditPotential30pct) : "-"}
                   </span>
                 </div>
               </div>
