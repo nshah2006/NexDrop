@@ -43,33 +43,6 @@ export function BuildingMap({ city, buildings, selectedBuilding, onBuildingClick
       return;
     }
 
-    const container = mapContainer.current;
-    const syncMapSize = () => {
-      map.current?.resize();
-    };
-
-    if (typeof ResizeObserver !== "undefined") {
-      const observer = new ResizeObserver(() => {
-        syncMapSize();
-      });
-      observer.observe(container);
-
-      return () => {
-        observer.disconnect();
-      };
-    }
-
-    window.addEventListener("resize", syncMapSize);
-    return () => {
-      window.removeEventListener("resize", syncMapSize);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!mapContainer.current) {
-      return;
-    }
-
     if (!MAPBOX_TOKEN || MAPBOX_TOKEN === "YOUR_MAPBOX_TOKEN_HERE") {
       setMapError(true);
       return;

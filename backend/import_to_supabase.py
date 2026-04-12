@@ -1,12 +1,9 @@
 import psycopg2
 import json
 import os
-from typing import Any, Optional
 from urllib.parse import quote, urlparse
 from dotenv import load_dotenv
 from shapely.geometry import shape
-
-from src.scoring.leed import classify_leed_level
 
 # Load connection string from .env file
 load_dotenv()
@@ -19,60 +16,6 @@ CITY_CENTERS = {
     "Fort Worth": (32.7555, -97.3308),
 }
 
-BUILDING_TYPE_KEYS = (
-    "industry",
-    "building_type",
-    "property_type",
-    "building",
-)
-LEED_LEVEL_KEYS = (
-    "leed_certification_level",
-    "leed_level",
-    "leed_certification",
-    "certification_level",
-    "certification",
-)
-LEED_POINTS_KEYS = (
-    "leed_points",
-    "leed_point_score",
-    "leed_score",
-)
-LEED_FLAG_KEYS = (
-    "leed_flag",
-    "is_leed_certified",
-    "leed_certified",
-)
-NET_ZERO_WATER_KEYS = (
-    "net_zero_water_goal",
-    "net_zero_water",
-)
-TAX_CREDIT_KEYS = (
-    "tax_credit_potential_30pct",
-    "tax_credit_30pct",
-)
-SCARCITY_KEYS = (
-    "scarcity_score_index",
-    "scarcity_index",
-)
-ALL_ELECTRIC_KEYS = (
-    "all_electric",
-    "full_electrification",
-    "electrified",
-)
-RENEWABLE_ENERGY_KEYS = (
-    "renewable_energy_pct",
-    "renewable_energy_percent",
-    "renewable_pct",
-)
-EMBODIED_CARBON_KEYS = (
-    "embodied_carbon_reduction",
-    "embodied_carbon_reduced",
-)
-STRATEGIC_NOTE_KEYS = (
-    "strategic_priority_notes",
-    "esg_goals",
-)
-
 
 def _masked_db_url(db_url):
     try:
@@ -84,20 +27,6 @@ def _masked_db_url(db_url):
         return f"postgresql://{user}:***@{host}:{port}/{dbname}"
     except Exception:
         return "<invalid-url>"
-
-
-def _derive_direct_db_url(db_url):
-    try:
-        parsed = urlparse(db_url)
-        username = parsed.username or ""
-        password = parsed.password or ""
-        if "." not in username or not password:
-            return None
-        project_ref = username.split(".", 1)[1]
-        encoded_password = quote(password, safe='')
-        return f"postgresql://postgres:{encoded_password}@db.{project_ref}.supabase.co:5432/postgres"
-    except Exception:
-        return None
 
 
 def _connect_supabase():
@@ -114,15 +43,6 @@ def _connect_supabase():
         print(f"SUPABASE_DB_URL (masked): {_masked_db_url(DB_URL)}")
 
         if "Tenant or user not found" in err_msg:
-            fallback_url = _derive_direct_db_url(DB_URL)
-            if fallback_url:
-                print("Pooler lookup failed. Trying direct DB host fallback...")
-                print(f"Fallback DB URL (masked): {_masked_db_url(fallback_url)}")
-                try:
-                    return psycopg2.connect(fallback_url, connect_timeout=10)
-                except psycopg2.OperationalError as fallback_error:
-                    print(f"Direct host fallback failed: {fallback_error}")
-
             print("The Supabase pooler could not map your tenant/user.")
             print("Copy the exact DB connection string from Supabase Dashboard > Project Settings > Database > Connection string.")
             print("Do not hand-edit the pooler host, username, or project ref.")
@@ -157,124 +77,6 @@ def _classify_city(latitude, longitude):
             best_score = score
             best_city = city
     return best_city
-
-
-def _first_non_empty(props: dict[str, Any], keys: tuple[str, ...]) -> Any:
-    for key in keys:
-        if key not in props:
-            continue
-        value = props.get(key)
-        if isinstance(value, str):
-            if value.strip():
-                return value.strip()
-            continue
-        if value is not None:
-            return value
-    return None
-
-
-def _to_bool(value: Any) -> Optional[bool]:
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)):
-        return bool(value)
-    if isinstance(value, str):
-        normalized = value.strip().lower()
-        if normalized in {"true", "t", "yes", "y", "1"}:
-            return True
-        if normalized in {"false", "f", "no", "n", "0"}:
-            return False
-    return None
-
-
-def _to_float(value: Any) -> Optional[float]:
-    if value is None:
-        return None
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        numeric = float(value)
-        return numeric if numeric == numeric else None
-    if isinstance(value, str):
-        text = value.strip()
-        if not text:
-            return None
-        try:
-            numeric = float(text)
-        except ValueError:
-            return None
-        return numeric if numeric == numeric else None
-    return None
-
-
-def _derive_leed_level(
-    props: dict[str, Any],
-    city: Optional[str],
-    area_feet: Optional[float],
-    industry: Optional[str],
-    net_zero_water_goal: Optional[bool],
-    tax_credit_potential_30pct: Optional[bool],
-    scarcity_score_index: Optional[float],
-) -> str:
-    explicit_level = _first_non_empty(props, LEED_LEVEL_KEYS)
-    explicit_points = _to_float(_first_non_empty(props, LEED_POINTS_KEYS))
-    leed_flag = _to_bool(_first_non_empty(props, LEED_FLAG_KEYS))
-    all_electric = _to_bool(_first_non_empty(props, ALL_ELECTRIC_KEYS))
-    renewable_energy_pct = _to_float(_first_non_empty(props, RENEWABLE_ENERGY_KEYS))
-    embodied_carbon_reduction = _to_bool(_first_non_empty(props, EMBODIED_CARBON_KEYS))
-
-    return classify_leed_level(
-        building_type=industry,
-        city=city,
-        area_in_feet=area_feet,
-        explicit_level=explicit_level,
-        explicit_points=explicit_points,
-        leed_flag=leed_flag,
-        net_zero_water_goal=net_zero_water_goal,
-        tax_credit_potential_30pct=tax_credit_potential_30pct,
-        scarcity_score_index=scarcity_score_index,
-        all_electric=all_electric,
-        renewable_energy_pct=renewable_energy_pct,
-        embodied_carbon_reduction=embodied_carbon_reduction,
-    )
-
-
-def _backfill_leed_levels(cur) -> int:
-    """Fill missing LEED values with deterministic SQL defaults."""
-    cur.execute(
-        """
-        UPDATE building_targets
-        SET leed_certification_level = CASE
-            WHEN COALESCE(industry, '') ILIKE '%warehouse%' OR COALESCE(industry, '') ILIKE '%storage%' OR COALESCE(industry, '') ILIKE '%logistics%' THEN
-                CASE
-                    WHEN COALESCE(area_in_feet, 0) >= 500000 THEN 'Silver'
-                    ELSE 'Certified'
-                END
-            WHEN COALESCE(industry, '') ILIKE '%industrial%' OR COALESCE(industry, '') ILIKE '%factory%' OR COALESCE(industry, '') ILIKE '%manufacturing%' THEN
-                CASE
-                    WHEN COALESCE(area_in_feet, 0) >= 500000 THEN 'Gold'
-                    WHEN COALESCE(area_in_feet, 0) >= 150000 THEN 'Silver'
-                    WHEN COALESCE(area_in_feet, 0) >= 100000 THEN 'Certified'
-                    ELSE 'Not Certified'
-                END
-            WHEN COALESCE(industry, '') ILIKE '%commercial%' OR COALESCE(industry, '') ILIKE '%office%' OR COALESCE(industry, '') ILIKE '%retail%' THEN
-                CASE
-                    WHEN COALESCE(area_in_feet, 0) >= 500000 THEN 'Gold'
-                    WHEN COALESCE(area_in_feet, 0) >= 150000 THEN 'Silver'
-                    WHEN COALESCE(area_in_feet, 0) >= 100000 THEN 'Certified'
-                    ELSE 'Not Certified'
-                END
-            WHEN COALESCE(area_in_feet, 0) >= 500000 THEN 'Gold'
-            WHEN COALESCE(area_in_feet, 0) >= 150000 THEN 'Silver'
-            WHEN COALESCE(area_in_feet, 0) >= 100000 THEN 'Certified'
-            ELSE 'Not Certified'
-        END
-        WHERE leed_certification_level IS NULL OR BTRIM(leed_certification_level) = ''
-        """
-    )
-    return cur.rowcount
 
 def import_geojson_to_supabase(json_file):
     if not DB_URL:
@@ -352,12 +154,7 @@ def import_geojson_to_supabase(json_file):
             latitude = COALESCE(EXCLUDED.latitude, building_targets.latitude),
             longitude_latitude = COALESCE(EXCLUDED.longitude_latitude, building_targets.longitude_latitude),
             city = COALESCE(EXCLUDED.city, building_targets.city),
-            industry = COALESCE(EXCLUDED.industry, building_targets.industry),
-            net_zero_water_goal = COALESCE(EXCLUDED.net_zero_water_goal, building_targets.net_zero_water_goal),
-            tax_credit_potential_30pct = COALESCE(EXCLUDED.tax_credit_potential_30pct, building_targets.tax_credit_potential_30pct),
-            scarcity_score_index = COALESCE(EXCLUDED.scarcity_score_index, building_targets.scarcity_score_index),
-            leed_certification_level = COALESCE(EXCLUDED.leed_certification_level, building_targets.leed_certification_level),
-            strategic_priority_notes = COALESCE(EXCLUDED.strategic_priority_notes, building_targets.strategic_priority_notes);
+            industry = COALESCE(EXCLUDED.industry, building_targets.industry);
     """
 
     for i, feature in enumerate(features):
@@ -391,22 +188,14 @@ def import_geojson_to_supabase(json_file):
         # Enrichment fields populated later by policy, utility, and account-research pipelines.
         impact_fee_credit_eligible = None
         stormwater_fee_annual = None
-        tax_credit_potential_30pct = _to_bool(_first_non_empty(props, TAX_CREDIT_KEYS))
-        scarcity_score_index = _to_float(_first_non_empty(props, SCARCITY_KEYS))
+        tax_credit_potential_30pct = None
+        scarcity_score_index = None
         utility_rate_kGal = None
-        industry = _first_non_empty(props, BUILDING_TYPE_KEYS)
+        industry = props.get('industry')
         parent_company = None
-        net_zero_water_goal = _to_bool(_first_non_empty(props, NET_ZERO_WATER_KEYS))
-        leed_certification_level = _derive_leed_level(
-            props=props,
-            city=city,
-            area_feet=_to_float(area_feet),
-            industry=industry,
-            net_zero_water_goal=net_zero_water_goal,
-            tax_credit_potential_30pct=tax_credit_potential_30pct,
-            scarcity_score_index=scarcity_score_index,
-        )
-        strategic_priority_notes = _first_non_empty(props, STRATEGIC_NOTE_KEYS)
+        net_zero_water_goal = None
+        leed_certification_level = None
+        strategic_priority_notes = None
             
         geom_str = json.dumps(geometry)
         
@@ -444,12 +233,6 @@ def import_geojson_to_supabase(json_file):
         except Exception as e:
             print(f"Error on {gee_id}: {e}")
             conn.rollback()
-
-    normalized_updates = _backfill_leed_levels(cur)
-    if normalized_updates:
-        print(f"Normalized LEED certification levels for {normalized_updates} records.")
-    else:
-        print("LEED certification levels were already normalized.")
 
     conn.commit()
     cur.close()
