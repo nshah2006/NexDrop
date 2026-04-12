@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { Plus, Minus } from "lucide-react";
 import { Building } from "./mockData";
 
 interface BuildingMapProps {
@@ -13,7 +14,7 @@ interface BuildingMapProps {
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "YOUR_MAPBOX_TOKEN_HERE";
 
 const cityCoordinates: Record<string, { lng: number; lat: number; zoom: number }> = {
-  All: { lng: -97.4, lat: 31.3, zoom: 7 },
+  All: { lng: -97.2137419, lat: 31.5911866, zoom: 8.51 },
   Dallas: { lng: -96.797, lat: 32.776, zoom: 11 },
   Austin: { lng: -97.743, lat: 30.267, zoom: 11 },
   "Fort Worth": { lng: -97.3308, lat: 32.7254, zoom: 11 },
@@ -123,7 +124,8 @@ export function BuildingMap({ city, buildings, selectedBuilding, onBuildingClick
 
     if (selectedBuilding && selectedCoordinates) {
       map.current.flyTo({
-        center: selectedCoordinates,
+        // Shifting center slightly to the right so the building appears more to the left on screen
+        center: [selectedCoordinates[0] + 0.003, selectedCoordinates[1]],
         zoom: 17.5,
         pitch: 0,
         bearing: 0,
@@ -315,5 +317,25 @@ export function BuildingMap({ city, buildings, selectedBuilding, onBuildingClick
     );
   }
 
-  return <div ref={mapContainer} className="w-full h-full" />;
+  return (
+    <div className="relative w-full h-full">
+      <div ref={mapContainer} className="w-full h-full" />
+      <div className="absolute top-4 right-4 flex flex-col bg-white border border-[#1A1A1A]/20 rounded-md shadow-sm overflow-hidden z-10">
+        <button
+          onClick={() => map.current?.zoomIn()}
+          className="p-2 hover:bg-[#F4F4F4] transition-colors border-b border-[#1A1A1A]/10 text-[#1A1A1A] flex items-center justify-center"
+          title="Zoom In"
+        >
+          <Plus size={16} />
+        </button>
+        <button
+          onClick={() => map.current?.zoomOut()}
+          className="p-2 hover:bg-[#F4F4F4] transition-colors text-[#1A1A1A] flex items-center justify-center"
+          title="Zoom Out"
+        >
+          <Minus size={16} />
+        </button>
+      </div>
+    </div>
+  );
 }

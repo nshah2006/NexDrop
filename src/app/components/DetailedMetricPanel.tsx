@@ -188,7 +188,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Annual Rainfall Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Last 12 months of min/avg/max precipitation from building_precip_monthly, including current month
+                  Last 12 months of min/avg/max precipitation from building precip monthly, including current month
                 </p>
               </div>
             </div>
@@ -275,7 +275,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Roof Area Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Direct building_targets attributes with derived annual collection potential
+                  Direct building targets attributes with derived annual collection potential
                 </p>
               </div>
             </div>
@@ -353,7 +353,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Utility Rate Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Direct utility and policy-related attributes from building_targets
+                  Direct utility and policy-related attributes from building targets
                 </p>
               </div>
             </div>
@@ -434,7 +434,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   ESG & Sustainability Profile
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Raw sustainability-related fields from building_targets
+                  Raw sustainability-related fields from building targets
                 </p>
               </div>
             </div>
@@ -525,7 +525,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
           <div className="p-6 border-b border-[#1A1A1A]/10 flex items-center justify-between">
             <div>
               <div style={{ fontSize: "11px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-1 font-mono">
-                DETAILED_ANALYSIS
+                DETAILED ANALYSIS
               </div>
               <div style={{ fontSize: "16px", fontWeight: 600 }}>
                 {formatText(building.name)}

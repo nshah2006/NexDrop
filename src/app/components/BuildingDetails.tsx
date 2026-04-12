@@ -139,7 +139,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
 
           <div className="flex items-center justify-between pt-3 border-t border-[#1A1A1A]/10">
             <span style={{ fontSize: "11px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
-              CONFIDENCE_SCORE
+              CONFIDENCE SCORE
             </span>
             <span style={{ fontSize: "20px", fontWeight: 600 }} className="font-mono">
               {formatPercent(building.confidenceScore)}
@@ -156,7 +156,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
               >
                 <div className="flex items-start justify-between mb-2">
                   <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
-                    ANNUAL_RAINFALL
+                    ANNUAL RAINFALL
                   </div>
                   <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
                 </div>
@@ -174,7 +174,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
               >
                 <div className="flex items-start justify-between mb-2">
                   <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
-                    ROOF_AREA
+                    ROOF AREA
                   </div>
                   <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
                 </div>
@@ -193,7 +193,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
             >
               <div className="flex items-start justify-between mb-2">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
-                  UTILITY_RATES
+                  UTILITY RATES
                 </div>
                 <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
               </div>
@@ -219,7 +219,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
             >
               <div className="flex items-start justify-between mb-2">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] font-mono">
-                  ESG_LEED_GOALS
+                  ESG LEED GOALS
                 </div>
                 <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
               </div>
@@ -230,7 +230,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
 
             <div className="p-6 border border-[#1A1A1A] bg-[#F4F4F4]">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-4 font-mono">
-                DATA_WIDGET
+                DATA WIDGET
               </div>
 
               <div className="space-y-3 pt-3">
@@ -287,7 +287,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
 
             <div className="p-6 border border-[#1A1A1A] bg-[#E8F5E9]">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500, color: "#2E7D32" }} className="mb-2 font-mono flex items-center justify-between">
-                <span>AI_INVESTMENT_ANALYSIS</span>
+                <span>AI INVESTMENT ANALYSIS</span>
                 <span className="bg-[#4CAF50] text-white px-2 py-0.5 rounded text-[9px]">{matchLabel}</span>
               </div>
               <p style={{ fontSize: "13px", lineHeight: "1.6", color: "#1B5E20" }} className="mb-3">

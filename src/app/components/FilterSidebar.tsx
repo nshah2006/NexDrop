@@ -8,9 +8,9 @@ interface FilterSidebarProps {
   city: string;
   cityOptions: string[];
   onCityChange: (city: string) => void;
-  industry: string;
+  industry: string[];
   industryOptions: string[];
-  onIndustryChange: (industry: string) => void;
+  onIndustryChange: (industry: string[]) => void;
   filterCoolingTower: boolean;
   onFilterCoolingTowerChange: (value: boolean) => void;
   onRefreshData: () => void;
@@ -245,28 +245,64 @@ export function FilterSidebar({
           </div>
 
           <div className="pt-4">
-            <label className="block mb-2 font-mono" style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}>
-              INDUSTRY VERTICAL
-            </label>
-            <div className="relative">
-              <select
-                value={industry}
-                onChange={(event) => onIndustryChange(event.target.value)}
-                className="w-full appearance-none bg-white border border-[#1A1A1A] py-2 pl-3 pr-8 rounded-none focus:outline-none focus:ring-1 focus:ring-[#1A1A1A] transition-all cursor-pointer text-[#1A1A1A]"
-                style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}
-              >
-                <option value="All">ALL INDUSTRIES</option>
-                {industryOptions.map((option) => (
-                  <option key={option} value={option}>
+            <div className="flex items-center justify-between mb-2">
+              <label className="font-mono m-0" style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}>
+                INDUSTRY VERTICAL
+              </label>
+              {(industry.length > 0) && (
+                <button
+                  onClick={() => onIndustryChange([])}
+                  className="font-mono text-[#1A1A1A]/60 hover:text-[#1A1A1A] transition-colors bg-[#F4F4F4] px-2 py-0.5 rounded-sm"
+                  style={{ fontSize: "9px", letterSpacing: "0.1em", fontWeight: 500 }}
+                  title="Clear selected options and autoselect all"
+                >
+                  CLEAR ALL
+                </button>
+              )}
+            </div>
+            <div className="relative mt-2 border border-[#1A1A1A] bg-white max-h-[160px] overflow-y-auto custom-scrollbar">
+              <label className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-[#F4F4F4]">
+                <div className="relative flex-shrink-0 mt-0.5">
+                  <input
+                    type="checkbox"
+                    checked={industry.length === 0}
+                    onChange={() => onIndustryChange([])}
+                    className="peer sr-only"
+                  />
+                  <div className="w-4 h-4 border border-[#1A1A1A] peer-checked:bg-[#1A1A1A] transition-colors" />
+                  <svg className="absolute top-0.5 left-0.5 w-3 h-3 text-[#F4F4F4] opacity-0 peer-checked:opacity-100 pointer-events-none" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polyline points="2,6 5,9 10,3" />
+                  </svg>
+                </div>
+                <span className="font-bold flex-1 align-middle" style={{ fontSize: "11px" }}>
+                  ALL INDUSTRIES
+                </span>
+              </label>
+              {industryOptions.map((option) => (
+                <label key={option} className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-[#F4F4F4]">
+                  <div className="relative flex-shrink-0 mt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={industry.includes(option)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          onIndustryChange([...industry, option]);
+                        } else {
+                          onIndustryChange(industry.filter((i) => i !== option));
+                        }
+                      }}
+                      className="peer sr-only"
+                    />
+                    <div className="w-4 h-4 border border-[#1A1A1A] peer-checked:bg-[#1A1A1A] transition-colors" />
+                    <svg className="absolute top-0.5 left-0.5 w-3 h-3 text-[#F4F4F4] opacity-0 peer-checked:opacity-100 pointer-events-none" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2">
+                      <polyline points="2,6 5,9 10,3" />
+                    </svg>
+                  </div>
+                  <span className="flex-1 align-middle break-words" style={{ fontSize: "11px" }}>
                     {formatOptionLabel(option)}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none border-l border-[#1A1A1A]">
-                <svg className="w-4 h-4 text-[#1A1A1A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="square" strokeLinejoin="miter" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
-                </svg>
-              </div>
+                  </span>
+                </label>
+              ))}
             </div>
           </div>
 
@@ -332,7 +368,7 @@ export function FilterSidebar({
           {isLoading && buildings.length === 0 ? (
             <div className="text-center py-12 px-6">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2 font-mono">
-                LOADING_DATA
+                LOADING DATA
               </div>
               <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
                 Fetching building targets from Supabase
@@ -341,7 +377,7 @@ export function FilterSidebar({
           ) : buildings.length === 0 ? (
             <div className="text-center py-12 px-6">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2 font-mono">
-                NO_RESULTS_FOUND
+                NO RESULTS FOUND
               </div>
               <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
                 No buildings match the selected filters
@@ -373,7 +409,7 @@ export function FilterSidebar({
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-[#1A1A1A]/10">
                   <span style={{ fontSize: "10px", letterSpacing: "0.05em" }} className="text-[#6B6B6B] font-mono">
-                    VIABILITY_SCORE
+                    VIABILITY SCORE
                   </span>
                   <span style={{ fontSize: "16px", fontWeight: 600 }} className="font-mono">
                     {formatScore(building.viabilityScore)}

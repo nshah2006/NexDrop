@@ -8,7 +8,7 @@ import { isBuildingCacheStale, readCachedBuildings, refreshSupabaseBuildings } f
 
 export function Dashboard() {
   const [city, setCity] = useState<string>("All");
-  const [industry, setIndustry] = useState<string>("All");
+  const [industry, setIndustry] = useState<string[]>([]);
   const [filterCoolingTower, setFilterCoolingTower] = useState(false);
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -90,16 +90,19 @@ export function Dashboard() {
   }, [city, cityOptions]);
 
   useEffect(() => {
-    if (industry !== "All" && !industryOptions.includes(industry)) {
-      setIndustry("All");
+    if (industry.length > 0) {
+      const validIndustries = industry.filter((ind) => industryOptions.includes(ind));
+      if (validIndustries.length !== industry.length) {
+        setIndustry(validIndustries);
+      }
     }
   }, [industry, industryOptions]);
 
   const filteredBuildings = useMemo(() => {
     return allBuildings
       .filter((building) => city === "All" || (building.city ?? "null") === city)
-      .filter((building) => industry === "All" || (building.industry ?? "null") === industry)
-      .filter((building) => !filterCoolingTower || building.hasCoolingTower === true)
+      .filter((building) => industry.length === 0 || industry.includes(building.industry ?? "null"))
+      .filter((building) => !filterCoolingTower || (building.coolingTowerConfidence !== null && building.coolingTowerConfidence > 1))
       .sort((a, b) => {
         const viabilityA = a.viabilityScore ?? Number.NEGATIVE_INFINITY;
         const viabilityB = b.viabilityScore ?? Number.NEGATIVE_INFINITY;
