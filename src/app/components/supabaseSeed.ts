@@ -38,7 +38,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 const BUILDING_CACHE_KEY = "hacksmu2026.buildingTargets.v2";
-const BUILDING_CACHE_VERSION = 3;
+const BUILDING_CACHE_VERSION = 2;
 const BUILDING_CACHE_STALE_MS = 30 * 60 * 1000;
 
 const isFiniteNumber = (value: unknown): value is number =>
@@ -315,7 +315,6 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
   const lat = toNullableNumber(target.latitude);
   const lng = toNullableNumber(target.longitude);
   const utilityRateKgal = toNullableNumber(target.utility_rate_kgal);
-  const coolingTowerConfidenceRaw = toNullableNumber(target.cooling_tower_confidence);
 
   return {
     id: `supabase-${target.id}`,
@@ -327,11 +326,8 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
     lat,
     lng,
     roofArea: toNullableNumber(target.area_in_feet),
-    hasCoolingTower:
-      coolingTowerConfidenceRaw === null
-        ? toNullableBoolean(target.cooling_tower_presence)
-        : coolingTowerConfidenceRaw > 1,
-    coolingTowerConfidence: coolingTowerConfidenceRaw,
+    hasCoolingTower: toNullableBoolean(target.cooling_tower_presence),
+    coolingTowerConfidence: toNullablePercentScore(target.cooling_tower_confidence),
     viabilityScore: toNullablePercentScore(target.scarcity_score_index),
     confidenceScore: toNullablePercentScore(target.confidence),
     rainfall: computeAnnualRainfallInches(monthlyStats),

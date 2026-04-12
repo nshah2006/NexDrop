@@ -8,10 +8,9 @@ interface FilterSidebarProps {
   city: string;
   cityOptions: string[];
   onCityChange: (city: string) => void;
-  industry: string[];
+  industry: string;
   industryOptions: string[];
-  onIndustryChange: (industry: string[]) => void;
-  onIndustryClearSelection: () => void;
+  onIndustryChange: (industry: string) => void;
   filterCoolingTower: boolean;
   onFilterCoolingTowerChange: (value: boolean) => void;
   onRefreshData: () => void;
@@ -83,7 +82,6 @@ export function FilterSidebar({
   industry,
   industryOptions,
   onIndustryChange,
-  onIndustryClearSelection,
   filterCoolingTower,
   onFilterCoolingTowerChange,
   onRefreshData,
@@ -247,28 +245,14 @@ export function FilterSidebar({
           </div>
 
           <div className="pt-4">
-            <div className="mb-2 flex items-center justify-between">
-              <label className="font-mono" style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}>
-                INDUSTRY VERTICAL
-              </label>
-              <button
-                type="button"
-                onClick={onIndustryClearSelection}
-                className="font-mono text-[#6B6B6B] hover:text-[#1A1A1A] transition-colors"
-                style={{ fontSize: "10px", letterSpacing: "0.1em", fontWeight: 500 }}
-              >
-                CLEAR
-              </button>
-            </div>
+            <label className="block mb-2 font-mono" style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}>
+              INDUSTRY VERTICAL
+            </label>
             <div className="relative">
               <select
                 value={industry}
-                onChange={(event) => {
-                  const selected = Array.from(event.target.selectedOptions, (option) => option.value);
-                  onIndustryChange(selected);
-                }}
-                multiple
-                className="w-full bg-white border border-[#1A1A1A] py-2 px-3 rounded-none focus:outline-none focus:ring-1 focus:ring-[#1A1A1A] transition-all cursor-pointer text-[#1A1A1A] h-28"
+                onChange={(event) => onIndustryChange(event.target.value)}
+                className="w-full appearance-none bg-white border border-[#1A1A1A] py-2 pl-3 pr-8 rounded-none focus:outline-none focus:ring-1 focus:ring-[#1A1A1A] transition-all cursor-pointer text-[#1A1A1A]"
                 style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }}
               >
                 <option value="All">ALL INDUSTRIES</option>
@@ -278,6 +262,11 @@ export function FilterSidebar({
                   </option>
                 ))}
               </select>
+              <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none border-l border-[#1A1A1A]">
+                <svg className="w-4 h-4 text-[#1A1A1A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="square" strokeLinejoin="miter" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </div>
             </div>
           </div>
 
