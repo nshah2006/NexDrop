@@ -9,7 +9,7 @@ export function DocumentationPage() {
       <div className="mx-auto max-w-5xl px-6 py-8">
         <div className="mb-8 flex items-center justify-between border-b border-[#1A1A1A]/15 pb-4">
           <div>
-            <p className="font-mono text-[11px] tracking-[0.16em] text-[#6B6B6B]">RAINUSE NEXUS</p>
+            <p className="font-mono text-[11px] tracking-[0.16em] text-[#6B6B6B]">NEXDROP</p>
             <h1 className="mt-2 text-2xl font-semibold">Application Documentation</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-[#444]">
               Use this guide to navigate map exploration, filtering, building-level analysis, data freshness checks,
