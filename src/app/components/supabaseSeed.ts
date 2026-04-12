@@ -8,7 +8,7 @@ interface BuildingTargetRow {
   parent_company: string | null;
   area_in_feet: number | null;
   confidence: number | null;
-  cooling_tower_presence: boolean | null;
+  cooling_tower_presence: number | null;
   cooling_tower_confidence: number | null;
   latitude: number | null;
   longitude: number | null;
@@ -326,7 +326,7 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
     lat,
     lng,
     roofArea: toNullableNumber(target.area_in_feet),
-    hasCoolingTower: toNullableBoolean(target.cooling_tower_presence),
+    hasCoolingTower: toNullableNumber(target.cooling_tower_presence),
     coolingTowerConfidence: toNullablePercentScore(target.cooling_tower_confidence),
     viabilityScore: toNullablePercentScore(target.scarcity_score_index),
     confidenceScore: toNullablePercentScore(target.confidence),

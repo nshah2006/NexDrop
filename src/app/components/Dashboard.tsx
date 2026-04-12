@@ -101,7 +101,7 @@ export function Dashboard() {
       .filter((building) => city === "All" || (building.city ?? "null") === city)
       .filter((building) => industry === "All" || (building.industry ?? "null") === industry)
       .filter((building) => !filterRoofArea || (building.roofArea ?? Number.NEGATIVE_INFINITY) >= 100000)
-      .filter((building) => !filterCoolingTower || building.hasCoolingTower === true)
+      .filter((building) => !filterCoolingTower || (building.hasCoolingTower !== null && building.hasCoolingTower > 0))
       .sort((a, b) => {
         const viabilityA = a.viabilityScore ?? Number.NEGATIVE_INFINITY;
         const viabilityB = b.viabilityScore ?? Number.NEGATIVE_INFINITY;

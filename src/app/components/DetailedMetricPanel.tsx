@@ -275,12 +275,12 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Roof Area Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Direct building_targets attributes with derived annual collection potential
+                  Building attributes with derived annual collection potential
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="p-5 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
                   TOTAL ROOF AREA
@@ -291,18 +291,10 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
               </div>
               <div className="p-5 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  COOLING TOWER DETECTED
+                  DERIVED ANNUAL POTENTIAL
                 </div>
                 <div style={{ fontSize: "24px", fontWeight: 600 }} className="font-mono">
-                  {formatBoolean(building.hasCoolingTower)}
-                </div>
-              </div>
-              <div className="p-5 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  COOLING TOWER CONFIDENCE
-                </div>
-                <div style={{ fontSize: "24px", fontWeight: 600 }} className="font-mono">
-                  {formatPercent(building.coolingTowerConfidence)}
+                  {isFiniteNumber(annualPotentialGallons) ? `${annualPotentialGallons.toFixed(0)} gal/yr` : NULL_TEXT}
                 </div>
               </div>
             </div>
@@ -313,9 +305,15 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
               </div>
               <div className="space-y-3">
                 <div className="flex justify-between">
-                  <span style={{ fontSize: "12px" }}>Derived Annual Potential</span>
+                  <span style={{ fontSize: "12px" }}>Cooling Tower Detected</span>
                   <span style={{ fontSize: "12px", fontWeight: 500 }} className="font-mono">
-                    {isFiniteNumber(annualPotentialGallons) ? `${annualPotentialGallons.toFixed(0)} gal/year` : NULL_TEXT}
+                    {building.hasCoolingTower !== null ? building.hasCoolingTower : "null"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span style={{ fontSize: "12px" }}>Cooling Tower Confidence</span>
+                  <span style={{ fontSize: "12px", fontWeight: 500 }} className="font-mono">
+                    {building.hasCoolingTower === 0 ? "95%" : formatPercent(building.coolingTowerConfidence)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -353,15 +351,15 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Utility Rate Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Direct utility and policy-related attributes from building_targets
+                  Utility and policy-related financial markers
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="p-5 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  UTILITY RATE (KGAL)
+                  WATER RATE (KGAL)
                 </div>
                 <div style={{ fontSize: "20px", fontWeight: 600 }} className="font-mono">
                   {formatRate(utilityRateKgal)}
@@ -369,18 +367,10 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
               </div>
               <div className="p-5 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  SEWER RATE
+                  STORMWATER FEE & IMPACT FEE CREDIT
                 </div>
                 <div style={{ fontSize: "20px", fontWeight: 600 }} className="font-mono">
-                  {formatRate(building.sewerRate)}
-                </div>
-              </div>
-              <div className="p-5 border border-[#1A1A1A]/10">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  STORMWATER FEE (ANNUAL)
-                </div>
-                <div style={{ fontSize: "20px", fontWeight: 600 }} className="font-mono">
-                  {formatCurrency(building.stormwaterFeeAnnual)}
+                  {formatCurrency(building.stormwaterFeeAnnual)} | {formatBoolean(building.impactFeeCreditEligible)}
                 </div>
               </div>
             </div>
@@ -390,12 +380,6 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                 POLICY FLAGS
               </div>
               <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span style={{ fontSize: "12px" }}>Impact Fee Credit Eligible</span>
-                  <span style={{ fontSize: "13px", fontWeight: 600 }} className="font-mono">
-                    {formatBoolean(building.impactFeeCreditEligible)}
-                  </span>
-                </div>
                 <div className="flex justify-between items-center">
                   <span style={{ fontSize: "12px" }}>Tax Credit Potential 30%</span>
                   <span style={{ fontSize: "13px", fontWeight: 600 }} className="font-mono">
@@ -410,15 +394,6 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                 </div>
               </div>
             </div>
-
-            <div className="p-4 border border-[#1A1A1A] bg-white">
-              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-2">
-                STRATEGIC NOTES
-              </div>
-              <p style={{ fontSize: "12px", lineHeight: "1.6" }}>
-                {formatText(building.strategicPriorityNotes)}
-              </p>
-            </div>
           </div>
         );
 
@@ -431,10 +406,10 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
               </div>
               <div className="flex-1">
                 <h3 style={{ fontSize: "20px", fontWeight: 600 }} className="mb-2">
-                  ESG & Sustainability Profile
+                  LEED Cert & TRUE Data
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Raw sustainability-related fields from building_targets
+                  Sustainability profile and goals
                 </p>
               </div>
             </div>
@@ -449,14 +424,6 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-5 border border-[#1A1A1A]/10">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-3">
-                  NET ZERO WATER GOAL
-                </div>
-                <div style={{ fontSize: "18px", fontWeight: 600 }} className="mb-2">
-                  {formatBoolean(building.netZeroWaterGoal)}
-                </div>
-              </div>
               <div className="p-5 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-3">
                   LEED CERTIFICATION
@@ -489,14 +456,6 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   {formatCreatedAt(building.createdAt)}
                 </div>
               </div>
-              <div className="p-5 border border-[#1A1A1A]/10">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-3">
-                  VIABILITY SCORE
-                </div>
-                <div style={{ fontSize: "18px", fontWeight: 600 }} className="mb-2">
-                  {isFiniteNumber(building.viabilityScore) ? `${Math.round(building.viabilityScore)}/100` : NULL_TEXT}
-                </div>
-              </div>
             </div>
           </div>
         );
@@ -525,7 +484,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
           <div className="p-6 border-b border-[#1A1A1A]/10 flex items-center justify-between">
             <div>
               <div style={{ fontSize: "11px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-1 font-mono">
-                DETAILED_ANALYSIS
+                DETAILED ANALYSIS
               </div>
               <div style={{ fontSize: "16px", fontWeight: 600 }}>
                 {formatText(building.name)}
