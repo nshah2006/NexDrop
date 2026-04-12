@@ -352,7 +352,7 @@ const mapBuildingTargetToBuilding = (target: BuildingTargetRow, monthlyStats: Ra
 
 const fetchAllSupabaseBuildings = async (): Promise<Building[]> => {
   const targetRows = await fetchSupabaseRowsPaged<BuildingTargetRow>(
-    "/rest/v1/building_targets?select=id,full_plus_code,city,industry,parent_company,area_in_feet,confidence,cooling_tower_presence,cooling_tower_confidence,latitude,longitude,impact_fee_credit_eligible,stormwater_fee_annual,tax_credit_potential_30pct,scarcity_score_index,utility_rate_kgal,net_zero_water_goal,leed_certification_level,strategic_priority_notes,created_at&order=id.asc"
+    "/rest/v1/building_targets?select=id,full_plus_code,city,industry,parent_company,area_in_feet,confidence,cooling_tower_presence,cooling_tower_confidence,latitude,longitude,impact_fee_credit_eligible,stormwater_fee_annual,tax_credit_potential_30pct,scarcity_score_index,utility_rate_kgal,leed_certification_level,strategic_priority_notes,created_at&order=id.asc"
   );
 
   const precipRows = await fetchSupabaseRowsPaged<BuildingPrecipRow>(
