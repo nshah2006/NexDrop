@@ -1,7 +1,8 @@
-import { useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthPortal } from "./components/AuthPortal";
 import { Dashboard } from "./components/Dashboard";
+import { DocumentationPage } from "./components/DocumentationPage";
 
 export default function App() {
   const { isAuthenticated, isLoading } = useAuth0();
@@ -18,5 +19,11 @@ export default function App() {
     return <AuthPortal />;
   }
 
-  return <Dashboard />;
+  return (
+    <Routes>
+      <Route path="/" element={<Dashboard />} />
+      <Route path="/docs" element={<DocumentationPage />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
 }
