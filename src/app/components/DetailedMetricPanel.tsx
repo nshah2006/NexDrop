@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "motion/react";
-import { X, TrendingUp, Droplets, Building2, Leaf, DollarSign } from "lucide-react";
+import { X, Droplets, Building2, Leaf, DollarSign } from "lucide-react";
 import { Building } from "./mockData";
-import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 
 interface DetailedMetricPanelProps {
   building: Building;
@@ -9,34 +9,170 @@ interface DetailedMetricPanelProps {
   onClose: () => void;
 }
 
+const NULL_TEXT = "null";
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+const formatRainfallMonthLabel = (monthKey: string, monthFormat: "short" | "long" = "short"): string => {
+  const [yearText, monthText] = monthKey.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    return monthKey;
+  }
+
+  const date = new Date(Date.UTC(year, month - 1, 1));
+  return date.toLocaleDateString("en-US", {
+    month: monthFormat,
+    timeZone: "UTC",
+  });
+};
+
+const formatText = (value: string | null | undefined): string => {
+  if (typeof value !== "string") {
+    return NULL_TEXT;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : NULL_TEXT;
+};
+
+const formatBoolean = (value: boolean | null | undefined): string => {
+  if (value === true) {
+    return "true";
+  }
+  if (value === false) {
+    return "false";
+  }
+  return NULL_TEXT;
+};
+
+const formatCurrency = (value: number | null | undefined): string => {
+  if (!isFiniteNumber(value)) {
+    return NULL_TEXT;
+  }
+  return `$${value.toFixed(2)}`;
+};
+
+const formatRate = (value: number | null | undefined): string => {
+  if (!isFiniteNumber(value)) {
+    return NULL_TEXT;
+  }
+  return `$${value.toFixed(2)}/1,000 gal`;
+};
+
+const formatSquareFeet = (value: number | null | undefined): string => {
+  if (!isFiniteNumber(value)) {
+    return NULL_TEXT;
+  }
+  return `${Math.round(value).toLocaleString()} sq ft`;
+};
+
+const formatPercent = (value: number | null | undefined): string => {
+  if (!isFiniteNumber(value)) {
+    return NULL_TEXT;
+  }
+  return `${Math.round(value)}%`;
+};
+
+const formatRainfallStat = (value: number | null | undefined): string => {
+  if (!isFiniteNumber(value)) {
+    return NULL_TEXT;
+  }
+  return `${value.toFixed(2)} mm/month`;
+};
+
+const formatRainfallInches = (value: number | null | undefined): string => {
+  if (!isFiniteNumber(value)) {
+    return NULL_TEXT;
+  }
+  return `${value.toFixed(1)} in/year`;
+};
+
+const formatRainfallMaxStat = (value: number | null | undefined, monthLabel: string | null): string => {
+  if (!isFiniteNumber(value)) {
+    return NULL_TEXT;
+  }
+  if (!monthLabel) {
+    return `(${value.toFixed(2)} mm/month)`;
+  }
+  return `(${value.toFixed(2)} mm/month in ${monthLabel})`;
+};
+
+const formatCreatedAt = (value: string | null | undefined): string => {
+  if (typeof value !== "string" || value.trim() === "") {
+    return NULL_TEXT;
+  }
+
+  const parsedDate = new Date(value);
+  if (Number.isNaN(parsedDate.getTime())) {
+    return NULL_TEXT;
+  }
+
+  return parsedDate.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+
+const computeRainfallStatsFromPattern = (pattern: Array<{ min: number | null; avg: number | null; max: number | null }>) => {
+  const minValues = pattern
+    .map((entry) => entry.min)
+    .filter((value): value is number => isFiniteNumber(value));
+  const avgValues = pattern
+    .map((entry) => entry.avg)
+    .filter((value): value is number => isFiniteNumber(value));
+  const maxValues = pattern
+    .map((entry) => entry.max)
+    .filter((value): value is number => isFiniteNumber(value));
+
+  return {
+    min: minValues.length > 0 ? Math.min(...minValues) : null,
+    avg: avgValues.length > 0 ? avgValues.reduce((sum, current) => sum + current, 0) / avgValues.length : null,
+    max: maxValues.length > 0 ? Math.max(...maxValues) : null,
+  };
+};
+
 export function DetailedMetricPanel({ building, metricType, onClose }: DetailedMetricPanelProps) {
-  if (!metricType) return null;
+  if (!metricType) {
+    return null;
+  }
 
-  const rainfallProjectionData = [
-    { year: "2024", actual: building.rainfall, low: building.rainfall - 2, high: building.rainfall + 2 },
-    { year: "2025", actual: building.rainfall + 0.5, low: building.rainfall - 1.5, high: building.rainfall + 2.5 },
-    { year: "2026", actual: building.rainfall + 1, low: building.rainfall - 1, high: building.rainfall + 3 },
-    { year: "2027", actual: building.rainfall + 1.5, low: building.rainfall - 0.5, high: building.rainfall + 3.5 },
-    { year: "2028", actual: building.rainfall + 2, low: building.rainfall, high: building.rainfall + 4 },
-  ];
+  const rainfallPatternMonthly = (building.rainfallPatternMonthly ?? []).slice(-12);
 
-  const utilityRateHistoryData = [
-    { year: "2020", water: building.waterRate - 0.8, sewer: building.sewerRate - 1.2 },
-    { year: "2021", water: building.waterRate - 0.6, sewer: building.sewerRate - 0.9 },
-    { year: "2022", water: building.waterRate - 0.4, sewer: building.sewerRate - 0.6 },
-    { year: "2023", water: building.waterRate - 0.2, sewer: building.sewerRate - 0.3 },
-    { year: "2024", water: building.waterRate, sewer: building.sewerRate },
-    { year: "2025", water: building.waterRate + 0.3, sewer: building.sewerRate + 0.4 },
-    { year: "2026", water: building.waterRate + 0.6, sewer: building.sewerRate + 0.8 },
-  ];
+  const rainfallPatternData = rainfallPatternMonthly.map((entry) => ({
+    month: formatRainfallMonthLabel(entry.month, "short"),
+    monthLong: formatRainfallMonthLabel(entry.month, "long"),
+    min: entry.min,
+    avg: entry.avg,
+    max: entry.max,
+  }));
 
-  const roiByRainfallData = [
-    { rainfall: building.rainfall - 5, roi: 1.8, savings: 28000 },
-    { rainfall: building.rainfall - 3, roi: 2.2, savings: 35000 },
-    { rainfall: building.rainfall, roi: 2.6, savings: 42000 },
-    { rainfall: building.rainfall + 3, roi: 3.1, savings: 51000 },
-    { rainfall: building.rainfall + 5, roi: 3.5, savings: 58000 },
-  ];
+  const maxRainfallEntry = rainfallPatternMonthly.reduce<{ month: string; max: number } | null>((currentMax, entry) => {
+    if (!isFiniteNumber(entry.max)) {
+      return currentMax;
+    }
+    if (!currentMax || entry.max > currentMax.max) {
+      return { month: entry.month, max: entry.max };
+    }
+    return currentMax;
+  }, null);
+
+  const maxRainfallMonthLabel = maxRainfallEntry ? formatRainfallMonthLabel(maxRainfallEntry.month, "long") : null;
+
+  const computedRainfallStats = computeRainfallStatsFromPattern(rainfallPatternMonthly);
+  const rainfallStats = building.rainfallStatsLast12Months ?? computedRainfallStats;
+
+  const annualPotentialGallons =
+    isFiniteNumber(building.roofArea) && isFiniteNumber(building.rainfall)
+      ? building.roofArea * building.rainfall * 0.623
+      : null;
+
+  const utilityRateKgal = isFiniteNumber(building.utilityRateKgal) ? building.utilityRateKgal : building.waterRate;
 
   const renderContent = () => {
     switch (metricType) {
@@ -52,79 +188,75 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Annual Rainfall Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  5-year precipitation forecast with confidence intervals based on NOAA climate models
+                  Last 12 months of min/avg/max precipitation from building_precip_monthly, including current month
                 </p>
               </div>
             </div>
 
             <div className="p-6 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-4">
-                RAINFALL PROJECTION MODEL
+                RAINFALL PATTERN
               </div>
-              <ResponsiveContainer width="100%" height={250}>
-                <LineChart data={rainfallProjectionData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1A1A1A20" />
-                  <XAxis dataKey="year" style={{ fontSize: "11px" }} stroke="#1A1A1A" />
-                  <YAxis style={{ fontSize: "11px" }} stroke="#1A1A1A" label={{ value: 'Inches/Year', angle: -90, position: 'insideLeft', style: { fontSize: '11px' } }} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #1A1A1A', fontSize: '12px' }}
-                  />
-                  <Line type="monotone" dataKey="high" stroke="#6B6B6B" strokeWidth={1} strokeDasharray="5 5" dot={false} />
-                  <Line type="monotone" dataKey="actual" stroke="#1A1A1A" strokeWidth={2} />
-                  <Line type="monotone" dataKey="low" stroke="#6B6B6B" strokeWidth={1} strokeDasharray="5 5" dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+              {rainfallPatternData.length === 0 ? (
+                <div className="p-5 border border-[#1A1A1A]/10 bg-white" style={{ fontSize: "13px" }}>
+                  {NULL_TEXT}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height={320}>
+                  <LineChart data={rainfallPatternData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1A1A1A20" />
+                    <XAxis dataKey="month" style={{ fontSize: "11px" }} stroke="#1A1A1A" />
+                    <YAxis
+                      style={{ fontSize: "11px" }}
+                      stroke="#1A1A1A"
+                      label={{ value: "mm/month", angle: -90, position: "insideLeft", style: { fontSize: "11px" } }}
+                    />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: "#FFFFFF", border: "1px solid #1A1A1A", fontSize: "12px" }}
+                      labelFormatter={(label, payload: any[]) => payload?.[0]?.payload?.monthLong || String(label)}
+                      formatter={(value) =>
+                        typeof value === "number" && Number.isFinite(value) ? `${value.toFixed(2)} mm/month` : NULL_TEXT
+                      }
+                    />
+                    <Line type="monotone" dataKey="min" stroke="#6B6B6B" strokeWidth={1.5} dot={false} name="Min" />
+                    <Line type="monotone" dataKey="avg" stroke="#1A1A1A" strokeWidth={2} dot={false} name="Avg" />
+                    <Line type="monotone" dataKey="max" stroke="#4A4A4A" strokeWidth={1.5} dot={false} name="Max" />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
             </div>
 
-            <div className="p-6 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
-              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-4">
-                ROI SENSITIVITY TO RAINFALL
-              </div>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={roiByRainfallData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1A1A1A20" />
-                  <XAxis dataKey="rainfall" style={{ fontSize: "11px" }} stroke="#1A1A1A" label={{ value: 'Rainfall (inches/year)', position: 'insideBottom', offset: -5, style: { fontSize: '11px' } }} />
-                  <YAxis style={{ fontSize: "11px" }} stroke="#1A1A1A" label={{ value: 'ROI Multiple', angle: -90, position: 'insideLeft', style: { fontSize: '11px' } }} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #1A1A1A', fontSize: '12px' }}
-                  />
-                  <Bar dataKey="roi" fill="#1A1A1A" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-4 gap-4">
               <div className="p-4 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  BEST CASE
+                  MIN (12M)
                 </div>
-                <div style={{ fontSize: "18px", fontWeight: 600 }} className="font-mono">
-                  {building.rainfall + 5}"
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  ROI: 3.5x
+                <div style={{ fontSize: "16px", fontWeight: 600 }} className="font-mono">
+                  {formatRainfallStat(rainfallStats.min)}
                 </div>
               </div>
               <div className="p-4 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  EXPECTED
+                  AVG (12M)
                 </div>
-                <div style={{ fontSize: "18px", fontWeight: 600 }} className="font-mono">
-                  {building.rainfall}"
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  ROI: 2.6x
+                <div style={{ fontSize: "16px", fontWeight: 600 }} className="font-mono">
+                  {formatRainfallStat(rainfallStats.avg)}
                 </div>
               </div>
               <div className="p-4 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  WORST CASE
+                  MAX (12M)
                 </div>
-                <div style={{ fontSize: "18px", fontWeight: 600 }} className="font-mono">
-                  {building.rainfall - 5}"
+                <div style={{ fontSize: "14px", fontWeight: 600 }} className="font-mono">
+                  {formatRainfallMaxStat(rainfallStats.max, maxRainfallMonthLabel)}
                 </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  ROI: 1.8x
+              </div>
+              <div className="p-4 border border-[#1A1A1A]/10">
+                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
+                  ANNUAL (DERIVED)
+                </div>
+                <div style={{ fontSize: "16px", fontWeight: 600 }} className="font-mono">
+                  {formatRainfallInches(building.rainfall)}
                 </div>
               </div>
             </div>
@@ -143,109 +275,66 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Roof Area Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Satellite imagery analysis and catchment capacity assessment
+                  Direct building_targets attributes with derived annual collection potential
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div className="p-5 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
                   TOTAL ROOF AREA
                 </div>
-                <div style={{ fontSize: "32px", fontWeight: 600 }} className="font-mono">
-                  {building.roofArea.toLocaleString()}
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  sq ft verified via satellite
+                <div style={{ fontSize: "24px", fontWeight: 600 }} className="font-mono">
+                  {formatSquareFeet(building.roofArea)}
                 </div>
               </div>
               <div className="p-5 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  USABLE CATCHMENT
+                  COOLING TOWER DETECTED
                 </div>
-                <div style={{ fontSize: "32px", fontWeight: 600 }} className="font-mono">
-                  {(building.roofArea * 0.85).toLocaleString()}
+                <div style={{ fontSize: "24px", fontWeight: 600 }} className="font-mono">
+                  {formatBoolean(building.hasCoolingTower)}
                 </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  sq ft (85% efficiency)
+              </div>
+              <div className="p-5 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
+                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
+                  COOLING TOWER CONFIDENCE
+                </div>
+                <div style={{ fontSize: "24px", fontWeight: 600 }} className="font-mono">
+                  {formatPercent(building.coolingTowerConfidence)}
                 </div>
               </div>
             </div>
 
             <div className="p-6 border border-[#1A1A1A]/10">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-4">
-                COLLECTION CAPACITY BREAKDOWN
+                SITE DATA
               </div>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span style={{ fontSize: "12px" }}>Primary Collection Zone</span>
-                    <span style={{ fontSize: "12px", fontWeight: 500 }} className="font-mono">
-                      {(building.roofArea * 0.65).toLocaleString()} sq ft
-                    </span>
-                  </div>
-                  <div className="h-2 bg-[#E8E8E8]">
-                    <div className="h-full bg-[#1A1A1A]" style={{ width: "65%" }} />
-                  </div>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span style={{ fontSize: "12px" }}>Derived Annual Potential</span>
+                  <span style={{ fontSize: "12px", fontWeight: 500 }} className="font-mono">
+                    {isFiniteNumber(annualPotentialGallons) ? `${annualPotentialGallons.toFixed(0)} gal/year` : NULL_TEXT}
+                  </span>
                 </div>
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span style={{ fontSize: "12px" }}>Secondary Collection Zone</span>
-                    <span style={{ fontSize: "12px", fontWeight: 500 }} className="font-mono">
-                      {(building.roofArea * 0.20).toLocaleString()} sq ft
-                    </span>
-                  </div>
-                  <div className="h-2 bg-[#E8E8E8]">
-                    <div className="h-full bg-[#4A4A4A]" style={{ width: "20%" }} />
-                  </div>
+                <div className="flex justify-between">
+                  <span style={{ fontSize: "12px" }}>Coordinates Address</span>
+                  <span style={{ fontSize: "12px", fontWeight: 500 }} className="font-mono">
+                    {formatText(building.address)}
+                  </span>
                 </div>
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span style={{ fontSize: "12px" }}>Non-Viable Area</span>
-                    <span style={{ fontSize: "12px", fontWeight: 500 }} className="font-mono">
-                      {(building.roofArea * 0.15).toLocaleString()} sq ft
-                    </span>
-                  </div>
-                  <div className="h-2 bg-[#E8E8E8]">
-                    <div className="h-full bg-[#ABABAB]" style={{ width: "15%" }} />
-                  </div>
+                <div className="flex justify-between">
+                  <span style={{ fontSize: "12px" }}>Plus Code</span>
+                  <span style={{ fontSize: "12px", fontWeight: 500 }} className="font-mono">
+                    {formatText(building.plusCode)}
+                  </span>
                 </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <div className="p-4 border border-[#1A1A1A]/10">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  ANNUAL POTENTIAL
-                </div>
-                <div style={{ fontSize: "18px", fontWeight: 600 }} className="font-mono">
-                  {((building.roofArea * building.rainfall * 0.623) / 1000).toFixed(0)}K
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  gallons/year
-                </div>
-              </div>
-              <div className="p-4 border border-[#1A1A1A]/10">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  ROOF MATERIAL
-                </div>
-                <div style={{ fontSize: "14px", fontWeight: 600 }}>
-                  TPO Membrane
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  High efficiency
-                </div>
-              </div>
-              <div className="p-4 border border-[#1A1A1A]/10">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  SLOPE ANALYSIS
-                </div>
-                <div style={{ fontSize: "14px", fontWeight: 600 }}>
-                  1.5° Average
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  Optimal drainage
+                <div className="flex justify-between">
+                  <span style={{ fontSize: "12px" }}>City</span>
+                  <span style={{ fontSize: "12px", fontWeight: 500 }} className="font-mono">
+                    {formatText(building.city)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -264,97 +353,70 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   Utility Rate Analysis
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Historical trends and projected cost increases for water and sewer services
+                  Direct utility and policy-related attributes from building_targets
                 </p>
               </div>
             </div>
 
-            <div className="p-6 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
-              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-4">
-                HISTORICAL RATE TRENDS
-              </div>
-              <ResponsiveContainer width="100%" height={250}>
-                <LineChart data={utilityRateHistoryData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1A1A1A20" />
-                  <XAxis dataKey="year" style={{ fontSize: "11px" }} stroke="#1A1A1A" />
-                  <YAxis style={{ fontSize: "11px" }} stroke="#1A1A1A" label={{ value: '$/1000 gal', angle: -90, position: 'insideLeft', style: { fontSize: '11px' } }} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #1A1A1A', fontSize: '12px' }}
-                  />
-                  <Line type="monotone" dataKey="water" stroke="#1A1A1A" strokeWidth={2} name="Water" />
-                  <Line type="monotone" dataKey="sewer" stroke="#4A4A4A" strokeWidth={2} name="Sewer" />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-3 gap-4">
               <div className="p-5 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  CURRENT WATER RATE
+                  UTILITY RATE (KGAL)
                 </div>
-                <div style={{ fontSize: "28px", fontWeight: 600 }} className="font-mono">
-                  ${building.waterRate}
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  per 1,000 gallons
-                </div>
-                <div className="flex items-center gap-2 mt-3">
-                  <TrendingUp size={14} className="text-[#1A1A1A]" />
-                  <span style={{ fontSize: "11px", fontWeight: 500 }}>
-                    +6.2% annual increase
-                  </span>
+                <div style={{ fontSize: "20px", fontWeight: 600 }} className="font-mono">
+                  {formatRate(utilityRateKgal)}
                 </div>
               </div>
               <div className="p-5 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  CURRENT SEWER RATE
+                  SEWER RATE
                 </div>
-                <div style={{ fontSize: "28px", fontWeight: 600 }} className="font-mono">
-                  ${building.sewerRate}
+                <div style={{ fontSize: "20px", fontWeight: 600 }} className="font-mono">
+                  {formatRate(building.sewerRate)}
                 </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  per 1,000 gallons
+              </div>
+              <div className="p-5 border border-[#1A1A1A]/10">
+                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
+                  STORMWATER FEE (ANNUAL)
                 </div>
-                <div className="flex items-center gap-2 mt-3">
-                  <TrendingUp size={14} className="text-[#1A1A1A]" />
-                  <span style={{ fontSize: "11px", fontWeight: 500 }}>
-                    +7.8% annual increase
-                  </span>
+                <div style={{ fontSize: "20px", fontWeight: 600 }} className="font-mono">
+                  {formatCurrency(building.stormwaterFeeAnnual)}
                 </div>
               </div>
             </div>
 
             <div className="p-6 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-4">
-                5-YEAR COST PROJECTION
+                POLICY FLAGS
               </div>
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <span style={{ fontSize: "12px" }}>2024 Combined Rate</span>
-                  <span style={{ fontSize: "14px", fontWeight: 600 }} className="font-mono">
-                    ${(building.waterRate + building.sewerRate).toFixed(2)}
+                  <span style={{ fontSize: "12px" }}>Impact Fee Credit Eligible</span>
+                  <span style={{ fontSize: "13px", fontWeight: 600 }} className="font-mono">
+                    {formatBoolean(building.impactFeeCreditEligible)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span style={{ fontSize: "12px" }}>2026 Projected Rate</span>
-                  <span style={{ fontSize: "14px", fontWeight: 600 }} className="font-mono">
-                    ${((building.waterRate + building.sewerRate) * 1.14).toFixed(2)}
+                  <span style={{ fontSize: "12px" }}>Tax Credit Potential 30%</span>
+                  <span style={{ fontSize: "13px", fontWeight: 600 }} className="font-mono">
+                    {formatBoolean(building.taxCreditPotential30pct)}
                   </span>
                 </div>
-                <div className="flex justify-between items-center pt-3 border-t border-[#1A1A1A]/20">
-                  <span style={{ fontSize: "13px", fontWeight: 500 }}>2028 Projected Rate</span>
-                  <span style={{ fontSize: "16px", fontWeight: 600 }} className="font-mono">
-                    ${((building.waterRate + building.sewerRate) * 1.30).toFixed(2)}
+                <div className="flex justify-between items-center">
+                  <span style={{ fontSize: "12px" }}>Scarcity Score Index</span>
+                  <span style={{ fontSize: "13px", fontWeight: 600 }} className="font-mono">
+                    {isFiniteNumber(building.scarcityScoreIndex) ? building.scarcityScoreIndex.toFixed(3) : NULL_TEXT}
                   </span>
                 </div>
               </div>
             </div>
 
             <div className="p-4 border border-[#1A1A1A] bg-white">
+              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-2">
+                STRATEGIC NOTES
+              </div>
               <p style={{ fontSize: "12px", lineHeight: "1.6" }}>
-                <span className="font-medium">Investment Protection:</span> With utility rates increasing
-                at 6-8% annually, rainwater harvesting systems provide a hedge against rising municipal
-                water costs. Current ROI calculations become increasingly conservative as rates climb.
+                {formatText(building.strategicPriorityNotes)}
               </p>
             </div>
           </div>
@@ -372,126 +434,69 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                   ESG & Sustainability Profile
                 </h3>
                 <p style={{ fontSize: "13px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Corporate environmental commitments and alignment with rainwater harvesting solutions
+                  Raw sustainability-related fields from building_targets
                 </p>
               </div>
             </div>
 
             <div className="p-5 border border-[#1A1A1A]/10 bg-[#F4F4F4]">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-3">
-                STATED ESG COMMITMENTS
+                STRATEGIC PRIORITY NOTES
               </div>
               <p style={{ fontSize: "14px", lineHeight: "1.8" }}>
-                {building.esgGoals}
+                {formatText(building.esgGoals)}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="p-5 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-3">
-                  LEED STATUS
+                  NET ZERO WATER GOAL
                 </div>
-                <div style={{ fontSize: "16px", fontWeight: 600 }} className="mb-2">
-                  {building.viabilityScore > 90 ? "Platinum Track" : "Gold Certified"}
-                </div>
-                <div style={{ fontSize: "12px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Water efficiency credits available through rainwater system
+                <div style={{ fontSize: "18px", fontWeight: 600 }} className="mb-2">
+                  {formatBoolean(building.netZeroWaterGoal)}
                 </div>
               </div>
               <div className="p-5 border border-[#1A1A1A]/10">
                 <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-3">
-                  REPORTING FRAMEWORK
+                  LEED CERTIFICATION
                 </div>
-                <div style={{ fontSize: "16px", fontWeight: 600 }} className="mb-2">
-                  GRI Standards
-                </div>
-                <div style={{ fontSize: "12px", lineHeight: "1.6" }} className="text-[#6B6B6B]">
-                  Water stewardship metrics publicly disclosed annually
+                <div style={{ fontSize: "18px", fontWeight: 600 }} className="mb-2">
+                  {formatText(building.leedCertificationLevel)}
                 </div>
               </div>
-            </div>
-
-            <div className="p-6 border border-[#1A1A1A]/10">
-              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-4">
-                STRATEGIC ALIGNMENT ASSESSMENT
-              </div>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span style={{ fontSize: "13px", fontWeight: 500 }}>Water Reduction Targets</span>
-                    <span style={{ fontSize: "13px" }} className="font-mono">95% Match</span>
-                  </div>
-                  <div className="h-2 bg-[#E8E8E8]">
-                    <div className="h-full bg-[#1A1A1A]" style={{ width: "95%" }} />
-                  </div>
+              <div className="p-5 border border-[#1A1A1A]/10">
+                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-3">
+                  PARENT COMPANY
                 </div>
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span style={{ fontSize: "13px", fontWeight: 500 }}>Carbon Neutrality Goals</span>
-                    <span style={{ fontSize: "13px" }} className="font-mono">78% Match</span>
-                  </div>
-                  <div className="h-2 bg-[#E8E8E8]">
-                    <div className="h-full bg-[#1A1A1A]" style={{ width: "78%" }} />
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between mb-2">
-                    <span style={{ fontSize: "13px", fontWeight: 500 }}>Circular Economy Principles</span>
-                    <span style={{ fontSize: "13px" }} className="font-mono">88% Match</span>
-                  </div>
-                  <div className="h-2 bg-[#E8E8E8]">
-                    <div className="h-full bg-[#1A1A1A]" style={{ width: "88%" }} />
-                  </div>
+                <div style={{ fontSize: "18px", fontWeight: 600 }} className="mb-2">
+                  {formatText(building.parentCompany)}
                 </div>
               </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4">
-              <div className="p-4 border border-[#1A1A1A]/10">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  TIMELINE URGENCY
+              <div className="p-5 border border-[#1A1A1A]/10">
+                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-3">
+                  INDUSTRY
                 </div>
-                <div style={{ fontSize: "18px", fontWeight: 600 }}>
-                  {building.esgGoals.includes("2025") ? "High" : building.esgGoals.includes("2027") ? "Medium" : "Moderate"}
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  Target proximity
+                <div style={{ fontSize: "18px", fontWeight: 600 }} className="mb-2">
+                  {formatText(building.industry)}
                 </div>
               </div>
-              <div className="p-4 border border-[#1A1A1A]/10">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  PUBLIC DISCLOSURE
+              <div className="p-5 border border-[#1A1A1A]/10">
+                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-3">
+                  SOURCE CREATED AT
                 </div>
-                <div style={{ fontSize: "18px", fontWeight: 600 }}>
-                  Annual
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  Sustainability report
+                <div style={{ fontSize: "18px", fontWeight: 600 }} className="mb-2">
+                  {formatCreatedAt(building.createdAt)}
                 </div>
               </div>
-              <div className="p-4 border border-[#1A1A1A]/10">
-                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-2">
-                  STAKEHOLDER PRESSURE
+              <div className="p-5 border border-[#1A1A1A]/10">
+                <div style={{ fontSize: "10px", letterSpacing: "0.1em" }} className="text-[#6B6B6B] mb-3">
+                  VIABILITY SCORE
                 </div>
-                <div style={{ fontSize: "18px", fontWeight: 600 }}>
-                  {building.viabilityScore > 90 ? "High" : "Medium"}
-                </div>
-                <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  Investor scrutiny
+                <div style={{ fontSize: "18px", fontWeight: 600 }} className="mb-2">
+                  {isFiniteNumber(building.viabilityScore) ? `${Math.round(building.viabilityScore)}/100` : NULL_TEXT}
                 </div>
               </div>
-            </div>
-
-            <div className="p-4 border border-[#1A1A1A] bg-white">
-              <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500 }} className="mb-2">
-                MESSAGING STRATEGY
-              </div>
-              <p style={{ fontSize: "12px", lineHeight: "1.6" }}>
-                Position rainwater harvesting as a measurable, quantifiable action toward stated water
-                stewardship goals. Emphasize tangible metrics for ESG reporting: gallons conserved,
-                municipal load reduction, and alignment with circular economy principles. System delivers
-                both immediate operational savings and long-term sustainability credibility.
-              </p>
             </div>
           </div>
         );
@@ -514,7 +519,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
           initial={{ scale: 0.95, y: 20 }}
           animate={{ scale: 1, y: 0 }}
           exit={{ scale: 0.95, y: 20 }}
-          onClick={(e) => e.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
           className="bg-white border border-[#1A1A1A] max-w-4xl w-full max-h-[85vh] overflow-hidden flex flex-col"
         >
           <div className="p-6 border-b border-[#1A1A1A]/10 flex items-center justify-between">
@@ -523,7 +528,7 @@ export function DetailedMetricPanel({ building, metricType, onClose }: DetailedM
                 DETAILED_ANALYSIS
               </div>
               <div style={{ fontSize: "16px", fontWeight: 600 }}>
-                {building.name}
+                {formatText(building.name)}
               </div>
             </div>
             <button

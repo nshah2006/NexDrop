@@ -9,20 +9,94 @@ interface BuildingDetailsProps {
   onClose: () => void;
 }
 
+const NULL_TEXT = "null";
+
+const formatText = (value: string | null | undefined): string => {
+  if (typeof value !== "string") {
+    return NULL_TEXT;
+  }
+
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : NULL_TEXT;
+};
+
+const formatSquareFeet = (value: number | null | undefined): string => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return NULL_TEXT;
+  }
+  return `${Math.round(value).toLocaleString()} sq ft`;
+};
+
+const formatRoofAreaShort = (value: number | null | undefined): string => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return NULL_TEXT;
+  }
+  return `${(value / 1000).toFixed(0)}K`;
+};
+
+const formatPercent = (value: number | null | undefined): string => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return NULL_TEXT;
+  }
+  return `${Math.round(value)}%`;
+};
+
+const formatRainfallInches = (value: number | null | undefined): string => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return NULL_TEXT;
+  }
+  return `${value.toFixed(1)}\"`;
+};
+
+const formatRate = (value: number | null | undefined): string => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return NULL_TEXT;
+  }
+  return `$${value.toFixed(2)}/1,000 gal`;
+};
+
+const formatScore = (value: number | null | undefined): string => {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return NULL_TEXT;
+  }
+  return `${Math.round(value)}`;
+};
+
+const formatBoolean = (value: boolean | null | undefined): string => {
+  if (value === true) {
+    return "true";
+  }
+  if (value === false) {
+    return "false";
+  }
+  return NULL_TEXT;
+};
+
 export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
   const [detailedMetric, setDetailedMetric] = useState<"rainfall" | "roofArea" | "utilityRates" | "esgGoals" | null>(null);
 
-  if (!building) return null;
+  if (!building) {
+    return null;
+  }
 
   const handleVoiceClick = () => {
-    // Placeholder for ElevenLabs integration
     alert(
-      `Voice brief for ${building.name}:\n\n` +
-        `This ${building.roofArea.toLocaleString()} sq ft facility in ${building.city} presents an exceptional opportunity. ` +
-        `With ${building.rainfall} inches of annual rainfall and a viability score of ${building.viabilityScore}, ` +
-        `this prospect aligns with their ESG commitment: ${building.esgGoals}`
+      `Voice brief for ${formatText(building.name)}:\n\n` +
+        `Roof area: ${formatSquareFeet(building.roofArea)}\n` +
+        `City: ${formatText(building.city)}\n` +
+        `Industry: ${formatText(building.industry)}\n` +
+        `Annual rainfall: ${formatRainfallInches(building.rainfall)}\n` +
+        `Viability score: ${formatScore(building.viabilityScore)}\n` +
+        `ESG notes: ${formatText(building.esgGoals)}`
     );
   };
+
+  const matchLabel =
+    typeof building.viabilityScore === "number" && Number.isFinite(building.viabilityScore)
+      ? building.viabilityScore >= 90
+        ? "HIGH"
+        : "MEDIUM"
+      : NULL_TEXT;
 
   return (
     <>
@@ -35,7 +109,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
           />
         )}
       </AnimatePresence>
-      
+
       <motion.div
         key="sidebar"
         initial={{ x: "100%" }}
@@ -49,10 +123,10 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
           <div className="flex items-start justify-between mb-4">
             <div className="flex-1">
               <h2 style={{ fontSize: "18px", fontWeight: 500 }} className="mb-1">
-                {building.name}
+                {formatText(building.name)}
               </h2>
               <p style={{ fontSize: "12px" }} className="text-[#6B6B6B]">
-                {building.address}
+                {formatText(building.address)}
               </p>
             </div>
             <button
@@ -68,7 +142,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
               CONFIDENCE_SCORE
             </span>
             <span style={{ fontSize: "20px", fontWeight: 600 }} className="font-mono">
-              {building.confidenceScore}%
+              {formatPercent(building.confidenceScore)}
             </span>
           </div>
         </div>
@@ -87,10 +161,10 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                   <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
                 </div>
                 <div style={{ fontSize: "24px", fontWeight: 600 }} className="font-mono">
-                  {building.rainfall}"
+                  {formatRainfallInches(building.rainfall)}
                 </div>
                 <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
-                  {building.city} average
+                  {formatText(building.city)} average
                 </div>
               </button>
 
@@ -105,7 +179,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                   <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
                 </div>
                 <div style={{ fontSize: "24px", fontWeight: 600 }} className="font-mono">
-                  {(building.roofArea / 1000).toFixed(0)}K
+                  {formatRoofAreaShort(building.roofArea)}
                 </div>
                 <div style={{ fontSize: "11px" }} className="text-[#6B6B6B] mt-1">
                   sq ft
@@ -127,13 +201,13 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                 <div className="flex justify-between">
                   <span style={{ fontSize: "13px" }}>Water</span>
                   <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
-                    ${building.waterRate}/1,000 gal
+                    {formatRate(building.waterRate)}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span style={{ fontSize: "13px" }}>Sewer Discharge</span>
                   <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
-                    ${building.sewerRate}/1,000 gal
+                    {formatRate(building.sewerRate)}
                   </span>
                 </div>
               </div>
@@ -150,7 +224,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                 <ChevronRight size={14} className="text-[#6B6B6B] group-hover:text-[#1A1A1A] transition-colors" />
               </div>
               <p style={{ fontSize: "13px", lineHeight: "1.6" }}>
-                {building.esgGoals}
+                {formatText(building.esgGoals)}
               </p>
             </button>
 
@@ -165,7 +239,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                     Company Name
                   </span>
                   <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
-                    {building.name}
+                    {formatText(building.parentCompany ?? building.name)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -173,7 +247,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                     Location Area
                   </span>
                   <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
-                    {building.city}
+                    {formatText(building.city)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -181,7 +255,7 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                     Est. Roof Area
                   </span>
                   <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
-                    {building.roofArea.toLocaleString()} sq ft
+                    {formatSquareFeet(building.roofArea)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -189,7 +263,23 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
                     Climate / Weather
                   </span>
                   <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
-                    {building.rainfall}" Avg Rainfall
+                    {formatRainfallInches(building.rainfall)} Avg Rainfall
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span style={{ fontSize: "12px" }} className="text-[#6B6B6B]">
+                    Industry
+                  </span>
+                  <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
+                    {formatText(building.industry)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span style={{ fontSize: "12px" }} className="text-[#6B6B6B]">
+                    Cooling Tower
+                  </span>
+                  <span style={{ fontSize: "13px", fontWeight: 500 }} className="font-mono">
+                    {formatBoolean(building.hasCoolingTower)}
                   </span>
                 </div>
               </div>
@@ -198,10 +288,10 @@ export function BuildingDetails({ building, onClose }: BuildingDetailsProps) {
             <div className="p-6 border border-[#1A1A1A] bg-[#E8F5E9]">
               <div style={{ fontSize: "11px", letterSpacing: "0.1em", fontWeight: 500, color: "#2E7D32" }} className="mb-2 font-mono flex items-center justify-between">
                 <span>AI_INVESTMENT_ANALYSIS</span>
-                <span className="bg-[#4CAF50] text-white px-2 py-0.5 rounded text-[9px]">MATCH</span>
+                <span className="bg-[#4CAF50] text-white px-2 py-0.5 rounded text-[9px]">{matchLabel}</span>
               </div>
               <p style={{ fontSize: "13px", lineHeight: "1.6", color: "#1B5E20" }} className="mb-3">
-                Based on the high viability score of <strong>{building.viabilityScore}</strong> and their explicit ESG goal: "{building.esgGoals}", this presents an optimal investment opportunity. Local utility rates (${building.waterRate} Water / ${building.sewerRate} Sewer) create high cost-saving leverage, resulting in rapid payback periods for capital expenditure.
+                Data-backed profile for this record: viability score {formatScore(building.viabilityScore)}, utility rate {formatRate(building.waterRate)}, net-zero water goal {formatBoolean(building.netZeroWaterGoal)}, LEED level {formatText(building.leedCertificationLevel)}, and strategic notes "{formatText(building.strategicPriorityNotes)}".
               </p>
               <div style={{ fontSize: "10px", color: "#4CAF50" }} className="font-mono italic flex items-center gap-1">
                 <span>✦</span>
