@@ -1,0 +1,365 @@
+/* Landing page. Inherits the portal's world: paper, ink, hairlines, IBM Plex, square corners. */
+
+.nd {
+  --paper: #f4f4f4;
+  --sheet: #ffffff;
+  --ink: #1a1a1a;
+  --ink-2: #3d3d3d;
+  --muted: #6b6b6b;
+  --rule: rgba(26, 26, 26, 0.12);
+  --rule-strong: rgba(26, 26, 26, 0.28);
+  --street: #ececec;
+  --green: #4caf50;
+  --green-deep: #2e7d32;
+  --green-ink: #1b5e20;
+  --green-wash: #e8f5e9;
+  --red: #f44336;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --max: 1440px;
+
+  min-height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.nd ::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.nd :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.nd .num {
+  font-family: "IBM Plex Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.nd .label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.nd .wrap {
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.nd h1,
+.nd h2 {
+  text-wrap: balance;
+}
+
+.nd p {
+  text-wrap: pretty;
+}
+
+.nd .display {
+  font-size: clamp(2.6rem, 5.4vw, 5.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+
+.nd .h2 {
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+}
+
+.nd .lede {
+  font-size: clamp(1.05rem, 1.25vw, 1.2rem);
+  line-height: 1.6;
+  color: var(--ink-2);
+  max-width: 34rem;
+}
+
+/* Buttons: the portal's block button, with press feedback. */
+.nd .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  font-weight: 500;
+  text-transform: uppercase;
+  border: 1px solid var(--ink);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
+}
+.nd .btn:active {
+  transform: scale(0.97);
+}
+.nd .btn-solid {
+  background: var(--ink);
+  color: var(--paper);
+}
+.nd .btn-line {
+  background: transparent;
+  color: var(--ink);
+}
+.nd .btn-invert {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+.nd .btn .arrow {
+  transition: transform 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nd .btn-solid:hover {
+    background: #2a2a2a;
+  }
+  .nd .btn-line:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .nd .btn-invert:hover {
+    background: #ffffff;
+  }
+  .nd .btn:hover .arrow {
+    transform: translateX(3px);
+  }
+}
+
+.nd .link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--rule-strong);
+  transition: text-decoration-color 160ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nd .link:hover {
+    text-decoration-color: var(--ink);
+  }
+}
+
+/* Header */
+.nd-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: saturate(1.2) blur(8px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms ease;
+}
+.nd-header[data-scrolled="true"] {
+  border-bottom-color: var(--rule);
+}
+
+/* ---------- Survey sheet (hero) ---------- */
+
+.nd-sheet {
+  background-color: var(--sheet);
+}
+
+.nd-sheet .roof {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+  transition: fill 300ms ease, stroke 300ms ease, stroke-width 300ms ease;
+}
+.nd-sheet .roof[data-candidate="true"] {
+  cursor: pointer;
+}
+.nd-sheet .roof[data-selected="true"] {
+  fill: rgba(76, 175, 80, 0.3);
+  stroke: var(--green);
+  stroke-width: 3;
+}
+
+.nd-sheet .draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  fill-opacity: 0;
+  animation: nd-draw 1100ms var(--ease-out) forwards, nd-fill 600ms ease forwards;
+  animation-delay: var(--d, 0ms), calc(var(--d, 0ms) + 500ms);
+}
+@keyframes nd-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes nd-fill {
+  to {
+    fill-opacity: 1;
+  }
+}
+
+.nd-sheet .marker {
+  opacity: 0;
+  animation: nd-fade 400ms var(--ease-out) forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes nd-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+.nd-sheet .crosshair {
+  transition: transform 750ms var(--ease-in-out);
+}
+
+.nd-sheet .rain {
+  opacity: 0;
+  transition: opacity 1200ms ease;
+}
+.nd-sheet .rain[data-on="true"] {
+  opacity: 1;
+}
+
+.nd-readout-body {
+  transition: opacity 220ms ease, filter 220ms ease;
+}
+.nd-readout-body[data-swapping="true"] {
+  opacity: 0.35;
+  filter: blur(2px);
+}
+
+/* Hero copy: one staggered entrance that coincides with the survey drawing in. */
+.nd .rise {
+  opacity: 0;
+  transform: translateY(12px);
+  animation: nd-rise 700ms var(--ease-out) forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes nd-rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Calculator ---------- */
+
+.nd-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+.nd-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(to right, var(--ink) var(--fill), var(--rule-strong) var(--fill));
+}
+.nd-range::-moz-range-track {
+  height: 2px;
+  background: var(--rule-strong);
+}
+.nd-range::-moz-range-progress {
+  height: 2px;
+  background: var(--ink);
+}
+.nd-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -8px;
+  background: var(--ink);
+  border: 2px solid var(--sheet);
+  box-shadow: 0 0 0 1px var(--ink);
+  transition: transform 160ms var(--ease-out);
+}
+.nd-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  background: var(--ink);
+  border: 2px solid var(--sheet);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.nd-range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.nd-range:focus-visible {
+  outline-offset: 6px;
+}
+
+.nd-pool {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  border: 1px solid var(--rule-strong);
+  background: var(--sheet);
+  overflow: hidden;
+}
+.nd-pool > span {
+  position: absolute;
+  inset: 0;
+  background: var(--green-deep);
+  transform-origin: left;
+  transition: transform 300ms var(--ease-out);
+}
+
+/* ---------- Signals ---------- */
+
+.nd-seg {
+  transition: background-color 200ms ease, color 200ms ease;
+}
+.nd-seg[data-active="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.nd-sig-row {
+  transition: background-color 200ms ease;
+}
+.nd-sig-row[data-active="true"] {
+  background: var(--paper);
+}
+
+.nd-swap {
+  animation: nd-swap 240ms ease both;
+}
+@keyframes nd-swap {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+/* ---------- Scroll areas ---------- */
+
+.nd-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+.nd-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.nd-scroll::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nd-sheet .draw,
+  .nd-sheet .marker,
+  .nd .rise {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+    transform: none;
+  }
+  .nd-sheet .crosshair {
+    transition: none;
+  }
+}
