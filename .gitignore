@@ -54,3 +54,5 @@ build/
 *.csv
 backend/data/raw/
 backend/data/processed/
+.vercel
+.env*

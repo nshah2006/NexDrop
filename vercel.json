@@ -1,3 +1,4 @@
 {
-  "name": "v0-nexdrop"
+  "name": "v0-nexdrop",
+  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }]
 }
